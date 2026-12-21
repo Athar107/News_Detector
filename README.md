@@ -1,1 +1,209 @@
-# News_Detector
+# Fake News Detection System
+
+Binary classification of English news articles as **REAL-like** or **FAKE-like** using TF-IDF
+features and several scikit-learn models, with a Streamlit demo. Built from the project blueprint
+*"Fake News Detection System Using Multiple Machine Learning Models"*.
+
+> ⚠️ The models learn writing patterns from a 2015–2017 labelled dataset. They do **not** fact-check
+> anything. Treat every result as an estimate that needs human review and reliable sources.
+
+## Results (ISOT dataset, held-out test split, FAKE = positive class)
+
+<!-- RESULTS:START -->
+| Model | Accuracy | Precision (FAKE) | Recall (FAKE) | F1 (FAKE) | ROC-AUC | Fit time (s)* |
+|---|---|---|---|---|---|---|
+| Multinomial Naive Bayes | 0.9569 | 0.9544 | 0.952 | 0.9532 | 0.9897 | 0.04 |
+| Complement Naive Bayes | 0.9564 | 0.9517 | 0.9538 | 0.9528 | 0.9897 | 0.04 |
+| Logistic Regression | 0.9892 | 0.9914 | 0.9851 | 0.9882 | 0.9991 | 0.37 |
+| Linear SVM ★ | 0.9918 | 0.9925 | 0.9896 | 0.991 | 0.9993 | 0.93 |
+| Decision Tree | 0.9241 | 0.9237 | 0.9106 | 0.9171 | 0.9087 | 26.31 |
+| Random Forest | 0.9722 | 0.9787 | 0.9605 | 0.9695 | 0.9967 | 19.41 |
+| Voting Ensemble (LR+NB+RF) | 0.978 | 0.9815 | 0.9706 | 0.976 | 0.9981 | 20.66 |
+
+★ selected by highest validation F1 (FAKE), ties broken by validation accuracy. Test n = 5,824 (train 27,178, validation 5,824).  
+*Classifier fit on the pre-computed TF-IDF matrix; the shared TF-IDF fit took 31.5 s. Times depend on hardware.
+<!-- RESULTS:END -->
+
+The full table (validation + test, ROC-AUC, PR-AUC) is in `reports/model_comparison.csv` and
+`models/metrics.json`. Figures are in `reports/figures/`.
+
+### Read these numbers with care
+
+Accuracy near 99% is typical for ISOT, but much of it comes from *how* the two sources write,
+not from whether a story is true. `python -m src.experiments` measures this:
+
+<!-- EXPERIMENTS:START -->
+| Experiment (Logistic Regression, default C) | Variant | Accuracy | F1 (FAKE) |
+|---|---|---|---|
+| shortcut_markers | markers kept (raw text) | 0.9876 | 0.9865 |
+| shortcut_markers | markers stripped (project default) | 0.9816 | 0.9799 |
+| stopwords | no stop-word removal (default) | 0.9816 | 0.9799 |
+| stopwords | English stop words removed | 0.982 | 0.9803 |
+| subject_only | only the `subject` column | 1.0 | 1.0 |
+| temporal | train older 85% / test newest 15% | 0.9883 | 0.9507 |
+<!-- EXPERIMENTS:END -->
+
+- **Subject leakage:** the `subject` column alone gives 100% accuracy because REAL and FAKE use
+  completely different category names. It is therefore never used as a feature.
+- **Source fingerprints:** 99% of REAL articles start with a Reuters dateline (`WASHINGTON (Reuters) -`),
+  and FAKE articles have stripped apostrophes (`don t`) and image credits. `src/preprocessing.py`
+  removes or normalizes these. Scores stay high afterwards, so the models still pick up other
+  style cues; for example, *said* and weekday names are strong REAL signals
+  (see `notebooks/03_model_training.ipynb`).
+- **Temporal drift:** when trained on older articles and tested on the newest 15%, F1 (FAKE) drops.
+
+## Project structure
+
+```
+├── app.py                      Streamlit app (Home, Analyzer, Comparison, Evaluation, Dataset)
+├── src/
+│   ├── config.py               paths, label mapping (REAL=0, FAKE=1), TF-IDF settings
+│   ├── data_loader.py          load + label + validate CSVs, stratified 70/15/15 split
+│   ├── preprocessing.py        text cleaning (TextCleaner), duplicate removal
+│   ├── train.py                tune, select on validation, test once, save everything
+│   ├── evaluate.py             metrics, plots, re-check saved results
+│   ├── predict.py              load a model and classify new text (also a CLI)
+│   ├── eda.py                  exploratory figures
+│   └── experiments.py          shortcut / stop-word / leakage / temporal experiments
+├── notebooks/                  01 exploration · 02 preprocessing · 03 training · 04 evaluation
+├── tests/test_pipeline.py      testing checklist (blueprint section 12)
+├── data/raw/                   put True.csv and Fake.csv here (not committed)
+├── data/processed/             cleaned dataset + split assignment (generated)
+├── models/                     *.joblib pipelines, best_model.joblib, metrics.json
+└── reports/                    model_comparison.csv, experiments.csv, figures/
+```
+
+## Setup
+
+Python 3.10+.
+
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell: `.\.venv\Scripts\Activate.ps1`. macOS/Linux: `source .venv/bin/activate`.
+
+```bash
+pip install -r requirements.txt
+```
+
+The saved models were trained with **scikit-learn 1.10.0**. Keep that version to load them, or
+retrain with your own version.
+
+## Dataset
+
+1. Download the ISOT *Fake and Real News* dataset from Kaggle:
+   <https://www.kaggle.com/datasets/clmentbisaillon/fake-and-real-news-dataset>
+2. Put `True.csv` and `Fake.csv` in `data/raw/`.
+3. Check the dataset page for its licence and usage terms. The CSVs are **not** committed to this
+   repository. `models/metrics.json` records the size and SHA-256 of the files used, so you can
+   confirm you have the same version.
+
+| Column    | Meaning              | Used as a model feature?                         |
+|-----------|----------------------|--------------------------------------------------|
+| `title`   | headline             | yes (`title + " . " + text`)                     |
+| `text`    | article body         | yes                                              |
+| `subject` | category             | no: perfectly separates the classes (leakage)    |
+| `date`    | publication date     | no: used only for EDA and the temporal experiment |
+| `label`   | added on load        | target: `REAL = 0` (True.csv), `FAKE = 1` (Fake.csv) |
+
+## How to run
+
+The trained models are already in `models/`, so the app works straight after setup:
+
+```bash
+streamlit run app.py
+```
+
+To retrain everything (needs the dataset; about 15–20 min on 4 CPU cores):
+
+```bash
+python -m src.train
+```
+
+For a faster run without hyperparameter tuning:
+
+```bash
+python -m src.train --quick
+```
+
+Other commands:
+
+```bash
+python -m src.eda
+```
+
+```bash
+python -m src.experiments
+```
+
+```bash
+python -m src.evaluate
+```
+
+```bash
+python -m src.predict --title "Headline here" --text "Article body here"
+```
+
+```bash
+python -m pytest
+```
+
+`src.evaluate` reloads every saved model, re-scores it on the test split and checks that the
+numbers match `models/metrics.json`.
+
+## Method
+
+1. **Load and validate:** label rows, check missing values, empty bodies, duplicates, dates and subjects.
+2. **Clean:** combine headline and body (missing values become empty strings, never `"nan"`),
+   remove source fingerprints, normalize apostrophes and whitespace. Remove empty articles,
+   articles that appear under both labels, and exact and near duplicates
+   (6,072 rows on the current dataset) **before** splitting.
+3. **Split:** stratified 70% train / 15% validation / 15% test, `random_state=42`. A check
+   confirms that no article appears in more than one split.
+4. **Features:** `TfidfVectorizer(ngram_range=(1,2), max_features=50000, min_df=3, max_df=0.9,
+   sublinear_tf=True)`. It sits inside each model's `Pipeline`, so it is fitted on training data only.
+5. **Models:** Multinomial NB, Complement NB, Logistic Regression, Linear SVM, Decision Tree,
+   Random Forest, and a soft-voting ensemble (LR + MNB + RF).
+6. **Tuning:** `GridSearchCV` with 3-fold stratified CV on the training split, scored on F1 (FAKE).
+   The grids are deliberately small (see `MODEL_SPECS` in `src/train.py`).
+7. **Selection:** highest **validation** F1 (FAKE). The test split is scored only once, after selection.
+8. **Saved artifacts:** each full pipeline (cleaner + TF-IDF + classifier) is a `.joblib` file, so the
+   app uses exactly the training-time preprocessing.
+
+Probabilities are shown only for models that produce them (NB, LR, trees, soft voting). Linear SVM
+shows a *decision score*, which is clearly labelled as not a probability.
+
+## Testing checklist (blueprint section 12)
+
+`python -m pytest` covers: model artifacts load; empty input rejected; headline-only, body-only and
+combined input; unknown words, emoji and accents; very long input; repeated input is deterministic;
+missing values handled; Reuters dateline stripped without losing the headline; duplicate and
+conflicting-label removal; stratified split; positive class and confusion-matrix orientation;
+SVM score never shown as a probability; every model scored on the same test examples. The app
+shows the disclaimer in the sidebar on every page and under every prediction.
+
+## Limitations and responsible use
+
+- Labels reflect the **publisher** (Reuters vs. sites flagged by PolitiFact/Wikipedia), not
+  claim-by-claim fact-checking. The model mostly learns publisher style.
+- The data is US politics and world news from 2015–2018. Performance on other topics, newer
+  news, or other languages (e.g. Urdu, code-mixed text) is unknown and likely much lower.
+- False positives can label legitimate reporting as FAKE-like. Do not use predictions to censor,
+  punish or accuse anyone.
+- Model confidence is not the probability that a claim is true.
+
+## Future work
+
+LIAR as a separate cross-dataset experiment (needs a defined six-to-two label mapping); FakeNewsNet;
+transformer models; probability calibration for Linear SVM; source metadata in a clearly separate
+experiment.
+
+## References
+
+- ISOT Fake and Real News dataset (Kaggle): <https://www.kaggle.com/datasets/clmentbisaillon/fake-and-real-news-dataset>
+- Ahmed, Traore & Saad (2017), *Detection of Online Fake News Using N-Gram Analysis and Machine Learning Techniques*.
+- LIAR: <https://aclanthology.org/P17-2067/>, FakeNewsNet: <https://github.com/KaiDMML/FakeNewsNet>
+- scikit-learn: <https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction>,
+  <https://scikit-learn.org/stable/modules/model_evaluation.html>
+- Streamlit: <https://docs.streamlit.io/>
