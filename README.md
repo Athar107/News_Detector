@@ -12,16 +12,16 @@ features and several scikit-learn models, with a Streamlit demo. Built from the 
 <!-- RESULTS:START -->
 | Model | Accuracy | Precision (FAKE) | Recall (FAKE) | F1 (FAKE) | ROC-AUC | Fit time (s)* |
 |---|---|---|---|---|---|---|
-| Multinomial Naive Bayes | 0.9569 | 0.9544 | 0.952 | 0.9532 | 0.9897 | 0.04 |
-| Complement Naive Bayes | 0.9564 | 0.9517 | 0.9538 | 0.9528 | 0.9897 | 0.04 |
-| Logistic Regression | 0.9892 | 0.9914 | 0.9851 | 0.9882 | 0.9991 | 0.37 |
-| Linear SVM ★ | 0.9918 | 0.9925 | 0.9896 | 0.991 | 0.9993 | 0.93 |
-| Decision Tree | 0.9241 | 0.9237 | 0.9106 | 0.9171 | 0.9087 | 26.31 |
-| Random Forest | 0.9722 | 0.9787 | 0.9605 | 0.9695 | 0.9967 | 19.41 |
-| Voting Ensemble (LR+NB+RF) | 0.978 | 0.9815 | 0.9706 | 0.976 | 0.9981 | 20.66 |
+| Multinomial Naive Bayes | 0.9569 | 0.9544 | 0.952 | 0.9532 | 0.9897 | 0.05 |
+| Complement Naive Bayes | 0.9564 | 0.9517 | 0.9538 | 0.9528 | 0.9897 | 0.05 |
+| Logistic Regression | 0.9892 | 0.9914 | 0.9851 | 0.9882 | 0.9991 | 2.07 |
+| Linear SVM ★ | 0.9918 | 0.9925 | 0.9896 | 0.991 | 0.9993 | 1.07 |
+| Decision Tree | 0.9241 | 0.9237 | 0.9106 | 0.9171 | 0.9087 | 34.7 |
+| Random Forest | 0.973 | 0.9813 | 0.9598 | 0.9704 | 0.9967 | 23.88 |
+| Voting Ensemble (LR+NB+RF) | 0.978 | 0.9815 | 0.9706 | 0.976 | 0.9981 | 27.46 |
 
 ★ selected by highest validation F1 (FAKE), ties broken by validation accuracy. Test n = 5,824 (train 27,178, validation 5,824).  
-*Classifier fit on the pre-computed TF-IDF matrix; the shared TF-IDF fit took 31.5 s. Times depend on hardware.
+*Classifier fit on the pre-computed TF-IDF matrix; the shared TF-IDF fit took 37.3 s. Times depend on hardware.
 <!-- RESULTS:END -->
 
 The full table (validation + test, ROC-AUC, PR-AUC) is in `reports/model_comparison.csv` and
@@ -75,7 +75,7 @@ not from whether a story is true. `python -m src.experiments` measures this:
 
 ## Setup
 
-Python 3.10+.
+Python **3.10, 3.11, 3.12 or 3.13** (tested on 3.11 and 3.13). Check yours with `python --version`.
 
 ```bash
 python -m venv .venv
@@ -87,8 +87,12 @@ Windows PowerShell: `.\.venv\Scripts\Activate.ps1`. macOS/Linux: `source .venv/b
 pip install -r requirements.txt
 ```
 
-The saved models were trained with **scikit-learn 1.10.0**. Keep that version to load them, or
-retrain with your own version.
+The saved models were trained with **scikit-learn 1.7.2** and **numpy 2.2.6**, which
+`requirements.txt` pins. Install from that file so the models load. If you change either version,
+retrain with `python -m src.train`.
+
+If PowerShell refuses to run `Activate.ps1`, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
 
 ## Dataset
 
