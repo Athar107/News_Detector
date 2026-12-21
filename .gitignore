@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.ipynb_checkpoints/
+.pytest_cache/
+# Dataset is third-party: do not redistribute; see README for download steps
+data/raw/*.csv
+data/processed/*
+!data/processed/.gitkeep
+# Large model files (regenerate with python -m src.train)
+# models/*.joblib  (small enough to commit so the app runs without retraining)

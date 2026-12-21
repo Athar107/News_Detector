@@ -1,0 +1,7 @@
+experiment,variant,n_train,n_test,accuracy,precision_fake,recall_fake,f1_fake
+shortcut_markers,markers kept (raw text),27178,5824,0.9876,0.9925,0.9806,0.9865
+shortcut_markers,markers stripped (project default),27178,5824,0.9816,0.9864,0.9736,0.9799
+stopwords,no stop-word removal (default),27178,5824,0.9816,0.9864,0.9736,0.9799
+stopwords,English stop words removed,27178,5824,0.982,0.9883,0.9724,0.9803
+subject_only,only the `subject` column,27178,5824,1.0,1.0,1.0,1.0
+temporal,train older 85% / test newest 15%,33000,5824,0.9883,0.9385,0.9633,0.9507
