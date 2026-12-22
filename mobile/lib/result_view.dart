@@ -30,17 +30,25 @@ class Palette {
 
 /// Everything shown for one analyzed article.
 class Analysis {
-  Analysis({required this.title, required this.body, required this.url, required this.prediction,
-      required this.signals, required this.highlights});
+  Analysis({required this.model, required this.title, required this.body, required this.url,
+      required this.prediction, required this.signals, required this.highlights, required this.reliability});
 
-  factory Analysis.run(FakeNewsClassifier model, String title, String body, {String url = ''}) => Analysis(
-        title: title,
-        body: body,
-        url: url,
-        prediction: model.predict(title, body),
-        signals: writingSignals(title, body),
-        highlights: wordHighlights(model, title, body),
-      );
+  factory Analysis.run(FakeNewsClassifier model, String title, String body, {String url = ''}) {
+    final prediction = model.predict(title, body);
+    final signals = writingSignals(title, body);
+    return Analysis(
+      model: model,
+      title: title,
+      body: body,
+      url: url,
+      prediction: prediction,
+      signals: signals,
+      highlights: wordHighlights(model, title, body),
+      reliability: assessReliability(model, title, body, prediction, signals),
+    );
+  }
+
+  final FakeNewsClassifier model;
 
   final String title;
   final String body;
@@ -48,6 +56,7 @@ class Analysis {
   final Prediction prediction;
   final List<WritingSignal> signals;
   final List<(String, double)> highlights;
+  final Reliability reliability;
 }
 
 class SectionCard extends StatelessWidget {
@@ -96,11 +105,12 @@ class AnalysisView extends StatelessWidget {
       signals: analysis.signals,
       disclaimer: disclaimer,
       sourceUrl: analysis.url,
+      reliability: analysis.reliability,
     );
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(ShareParams(
       text: report,
-      subject: 'News check: ${analysis.prediction.isFake ? 'FAKE-like' : 'REAL-like'}',
+      subject: 'News check: ${analysis.reliability.noVerdict ? 'no verdict' : analysis.prediction.isFake ? 'FAKE-like' : 'REAL-like'}',
       sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
     ));
   }
@@ -108,18 +118,22 @@ class AnalysisView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = analysis.prediction;
+    final judged = !analysis.reliability.noVerdict;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      VerdictCard(prediction: p),
-      if (p.isShort)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: InfoBanner(
-            icon: Icons.short_text_rounded,
-            text: 'Only ${p.wordCount} words. Full articles give the most reliable results.',
+      if (judged) VerdictCard(prediction: p) else const NoVerdictCard(),
+      ReliabilityCard(reliability: analysis.reliability),
+      if (judged) ...[
+        SignalsCard(signals: analysis.signals),
+        HighlightsCard(pieces: analysis.highlights),
+        if (splitSentences(analysis.body).length >= 2)
+          SentenceBreakdownCard(
+            key: ValueKey('${analysis.title}\u0000${analysis.body}'),
+            model: analysis.model,
+            title: analysis.title,
+            body: analysis.body,
+            original: p,
           ),
-        ),
-      SignalsCard(signals: analysis.signals),
-      HighlightsCard(pieces: analysis.highlights),
+      ],
       const SizedBox(height: 14),
       OutlinedButton.icon(
         key: const Key('share'),
@@ -377,6 +391,208 @@ class InfoBanner extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(child: Text(text, style: const TextStyle(fontSize: 13, height: 1.35))),
       ]),
+    );
+  }
+}
+
+
+class NoVerdictCard extends StatelessWidget {
+  const NoVerdictCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: pal.cardBorder),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.translate_rounded, color: pal.muted, size: 28),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('No verdict for this text',
+                key: const Key('verdict'),
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Text('The model only understands English news, so it does not guess here. '
+            'Paste an English version of the article to check it.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: pal.muted)),
+      ]),
+    );
+  }
+}
+
+class ReliabilityCard extends StatelessWidget {
+  const ReliabilityCard({super.key, required this.reliability});
+
+  final Reliability reliability;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final (IconData icon, Color fg, Color bg) = switch (reliability.level) {
+      ReliabilityLevel.good => (Icons.thumb_up_alt_outlined, pal.real, pal.okBg),
+      ReliabilityLevel.caution => (Icons.error_outline_rounded, pal.warn, pal.warnBg),
+      ReliabilityLevel.unsupported => (Icons.do_not_disturb_alt_rounded, pal.muted, pal.cardBorder),
+    };
+    return Container(
+      key: const Key('reliability'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(color: bg.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(16)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: fg, size: 22),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(reliability.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            for (final r in reliability.reasons)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('\u2022 $r', style: const TextStyle(fontSize: 13, height: 1.35)),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// How much each sentence pushes the result; untick sentences to see the verdict without them.
+class SentenceBreakdownCard extends StatefulWidget {
+  const SentenceBreakdownCard(
+      {super.key, required this.model, required this.title, required this.body, required this.original});
+
+  final FakeNewsClassifier model;
+  final String title;
+  final String body;
+  final Prediction original;
+
+  @override
+  State<SentenceBreakdownCard> createState() => _SentenceBreakdownCardState();
+}
+
+class _SentenceBreakdownCardState extends State<SentenceBreakdownCard> {
+  late final List<String> _sentences = splitSentences(widget.body);
+  late final List<double> _effects = sentenceEffects(widget.model, widget.title, _sentences);
+  late final double _peak = _effects.fold<double>(0, (m, e) => e.abs() > m ? e.abs() : m);
+  late final List<bool> _keep = List.filled(_sentences.length, true);
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final removed = _keep.where((k) => !k).length;
+    final kept = [for (var i = 0; i < _sentences.length; i++) if (_keep[i]) _sentences[i]];
+    Widget? outcome;
+    if (removed > 0) {
+      if (kept.isEmpty && widget.title.trim().isEmpty) {
+        outcome = InfoBanner(icon: Icons.info_outline_rounded, text: 'Keep at least one sentence to see a result.');
+      } else {
+        final score = widget.model.rawScore(widget.title, kept.join(' '));
+        final p = widget.model.probability(score);
+        final fake = p >= 0.5;
+        final same = fake == widget.original.isFake;
+        outcome = Container(
+          key: const Key('whatif_result'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: fake ? pal.fakeBg : pal.realBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: fake ? pal.fakeBorder : pal.realBorder),
+          ),
+          child: Text.rich(TextSpan(children: [
+            TextSpan(text: 'Without $removed sentence${removed == 1 ? '' : 's'}: '),
+            TextSpan(
+              text: fake ? 'Looks like FAKE' : 'Looks like REAL',
+              style: TextStyle(fontWeight: FontWeight.w800, color: fake ? pal.fake : pal.real),
+            ),
+            TextSpan(text: ' \u00b7 confidence ${formatPercent(fake ? p : 1 - p)}'),
+            TextSpan(
+              text: same ? '\n(same verdict as before)' : '\n(changed from ${widget.original.isFake ? 'FAKE' : 'REAL'})',
+              style: TextStyle(color: pal.muted, fontSize: 12.5),
+            ),
+          ])),
+        );
+      }
+    }
+    return SectionCard(
+      title: 'Sentence breakdown: what if?',
+      icon: Icons.science_outlined,
+      trailing: removed > 0
+          ? TextButton(
+              onPressed: () => setState(() => _keep.fillRange(0, _keep.length, true)),
+              child: const Text('Reset'),
+            )
+          : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('How much each sentence pushes the result. Untick sentences to see the verdict without them.',
+            style: TextStyle(color: pal.muted, fontSize: 13)),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _sentences.length; i++) _row(context, i),
+        if (outcome != null) ...[const SizedBox(height: 10), outcome],
+      ]),
+    );
+  }
+
+  Widget _row(BuildContext context, int i) {
+    final pal = Palette.of(context);
+    final strength = _peak == 0 ? 0.0 : _effects[i].abs() / _peak;
+    final neutral = strength < 0.1;
+    final color = neutral ? pal.muted : (_effects[i] > 0 ? pal.fake : pal.real);
+    final label = neutral ? 'neutral' : (_effects[i] > 0 ? 'FAKE' : 'REAL');
+    return InkWell(
+      key: Key('sentence_$i'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => setState(() => _keep[i] = !_keep[i]),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 32,
+            height: 24,
+            child: Checkbox(value: _keep[i], onChanged: (v) => setState(() => _keep[i] = v ?? true)),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                _sentences[i],
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.35,
+                  decoration: _keep[i] ? null : TextDecoration.lineThrough,
+                  color: _keep[i] ? null : pal.muted,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Row(children: [
+                Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: strength,
+                      minHeight: 5,
+                      color: color,
+                      backgroundColor: pal.cardBorder,
+                    ),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

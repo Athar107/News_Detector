@@ -77,7 +77,7 @@ class HistoryPage extends StatelessWidget {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
                     final e = items[i];
-                    final color = e.isFake ? pal.fake : pal.real;
+                    final color = e.noVerdict ? pal.muted : (e.isFake ? pal.fake : pal.real);
                     return Dismissible(
                       key: ValueKey(e.id),
                       direction: DismissDirection.endToStart,
@@ -98,15 +98,19 @@ class HistoryPage extends StatelessWidget {
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                           leading: CircleAvatar(
-                            backgroundColor: e.isFake ? pal.fakeChip : pal.realChip,
-                            child: Icon(e.isFake ? Icons.report_rounded : Icons.verified_rounded, color: color),
+                            backgroundColor: e.noVerdict ? pal.cardBorder : (e.isFake ? pal.fakeChip : pal.realChip),
+                            child: Icon(
+                                e.noVerdict
+                                    ? Icons.translate_rounded
+                                    : (e.isFake ? Icons.report_rounded : Icons.verified_rounded),
+                                color: color),
                           ),
                           title: Text(e.displayTitle, maxLines: 2, overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
-                              '${e.isFake ? 'FAKE-like' : 'REAL-like'} \u00b7 ${_when(e.time)}'
+                              '${e.noVerdict ? 'No verdict' : e.isFake ? 'FAKE-like' : 'REAL-like'} \u00b7 ${_when(e.time)}'
                               '${e.url.isNotEmpty ? ' \u00b7 ${Uri.tryParse(e.url)?.host ?? ''}' : ''}',
                               style: TextStyle(color: pal.muted, fontSize: 12.5),
                             ),

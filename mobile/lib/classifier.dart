@@ -98,6 +98,7 @@ class FakeNewsClassifier {
     required double intercept,
     required double calA,
     required double calB,
+    required this.stopWords,
   })  : _vocabulary = vocabulary,
         _terms = vocabulary.keys.toList(growable: false),
         _idf = idf,
@@ -121,7 +122,13 @@ class FakeNewsClassifier {
   final double _calA;
   final double _calB;
 
+  /// English stop words (scikit-learn's list), used by the reliability check.
+  final Set<String> stopWords;
+
   int get vocabularySize => _terms.length;
+
+  /// Whether the model saw this word or phrase in training.
+  bool knows(String term) => _vocabulary.containsKey(term);
 
   factory FakeNewsClassifier.fromJsonString(String source) {
     final j = jsonDecode(source) as Map<String, dynamic>;
@@ -143,6 +150,7 @@ class FakeNewsClassifier {
       intercept: (j['intercept'] as num).toDouble(),
       calA: (cal['a'] as num).toDouble(),
       calB: (cal['b'] as num).toDouble(),
+      stopWords: ((j['stop_words'] as List?) ?? const []).cast<String>().toSet(),
     );
   }
 
@@ -179,6 +187,17 @@ class FakeNewsClassifier {
     return {for (final e in x.entries) _terms[e.key]: e.value * _coef[e.key]};
   }
 
+  /// Raw model score (higher = more FAKE-like); the intercept for empty text.
+  double rawScore(String title, String text) {
+    final x = vectorize(TextCleaner.clean(TextCleaner.combine(title, text)));
+    var score = _intercept;
+    x.forEach((i, w) => score += w * _coef[i]);
+    return score;
+  }
+
+  /// Calibrated FAKE probability for a raw score.
+  double probability(double score) => 1 / (1 + math.exp(-(_calA * score + _calB)));
+
   /// Throws [ArgumentError] when there is no text to analyze.
   Prediction predict(String title, String text, {int topWords = 6}) {
     final cleaned = TextCleaner.clean(TextCleaner.combine(title, text));
@@ -193,7 +212,7 @@ class FakeNewsClassifier {
       score += c;
       contributions.add(WordWeight(_terms[i], c));
     });
-    final p = 1 / (1 + math.exp(-(_calA * score + _calB)));
+    final p = probability(score);
     contributions.sort((a, b) => b.weight.compareTo(a.weight));
     return Prediction(
       isFake: p >= 0.5,

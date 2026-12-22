@@ -29,6 +29,25 @@ class AboutPage extends StatelessWidget {
               'the decision.',
         ),
         section(
+          Icons.thumb_up_alt_outlined,
+          'Reliability check',
+          'Every result says how far it can be trusted. Text that is not English (for example Urdu or '
+              'Roman Urdu) gets no verdict instead of a guess. Short texts, unfamiliar topics, unsure '
+              'results and opinion-style posts are marked "use with caution".',
+        ),
+        section(
+          Icons.science_outlined,
+          'Sentence breakdown',
+          'Shows how much each sentence pushes the result toward FAKE or REAL. Untick sentences to see '
+              'what the verdict would be without them.',
+        ),
+        section(
+          Icons.checklist_rounded,
+          'Check many',
+          'Paste a list of headlines, one per line, to check them all at once. Tap any result to see '
+              'its full analysis.',
+        ),
+        section(
           Icons.fact_check_outlined,
           'Writing checks',
           'Six simple rules look for sensational phrases, ALL-CAPS words, exclamation marks, named '
@@ -49,7 +68,7 @@ class AboutPage extends StatelessWidget {
               'or other languages. ${model.disclaimer}',
         ),
         const SizedBox(height: 20),
-        Center(child: Text('Fake News Detector \u00b7 version 1.1', style: TextStyle(color: pal.muted, fontSize: 12))),
+        Center(child: Text('Fake News Detector \u00b7 version 1.2', style: TextStyle(color: pal.muted, fontSize: 12))),
       ]),
     );
   }

@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 from src import config
 from src.calibrate import fit_platt, load_calibration
@@ -69,6 +70,8 @@ def export(out_path=MOBILE_ASSETS / "model.json") -> dict:
         "idf": _round(tfidf.idf_),
         "coef": _round(coef),
         "disclaimer": config.DISCLAIMER,
+        # used by the reliability check (language detection, familiar words)
+        "stop_words": sorted(ENGLISH_STOP_WORDS),
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
@@ -130,24 +133,55 @@ EXAMPLE_TEXTS = [
      "port authority said. The agreement raises wages by 6 percent, according to a statement. "
      "\u201cThis is a fair outcome,\u201d a union spokesperson told reporters."),
     ("YOU WON\u2019T BELIEVE THIS", "THEY DON\u2019T WANT YOU TO KNOW!!! SHARE THIS NOW, YOUR FRIENDS NEED IT. You, you, you."),
+    # reliability check: other languages, opinion style, unfamiliar topic, plain news
+    ("Lahore mein shadeed barish", "Lahore mein kal raat se shadeed barish jari hai, kai ilaqon mein pani jama ho "
+     "gaya hai. Mehkama mosmiyat ke mutabiq barish ka silsila do din tak jari rahega."),
+    ("", "\u0644\u0627\u06c1\u0648\u0631 \u0645\u06cc\u06ba \u06a9\u0644 \u0631\u0627\u062a \u0633\u06d2 "
+     "\u0634\u062f\u06cc\u062f \u0628\u0627\u0631\u0634 \u062c\u0627\u0631\u06cc \u06c1\u06d2"),
+    ("La econom\u00eda crece", "La econom\u00eda espa\u00f1ola creci\u00f3 un 0,8% en el tercer trimestre, "
+     "seg\u00fan datos publicados este martes por el instituto de estad\u00edstica nacional del pa\u00eds."),
+    ("This heatwave is a disaster and nobody is listening!", "You need to understand how bad this is. "
+     "Temperatures hit 50 degrees in Jacobabad again and people are dying in the streets. The government keeps "
+     "ignoring us! Share this so people wake up to what is happening to our country."),
+    ("Gene editing lowers cholesterol in mice", "The CRISPR-Cas9 knockout of the PCSK9 gene in hepatocytes reduced "
+     "LDL cholesterol in murine models, with off-target editing below detection thresholds in whole-genome "
+     "sequencing of transfected cells and organoids."),
+    ("Central bank holds rates steady as inflation cools", "The central bank left its benchmark interest rate "
+     "unchanged on Wednesday, saying inflation had eased for a third straight month while hiring remained solid. "
+     "Policymakers voted 9-1 to keep the rate in its current range, the bank said in a statement after a two-day "
+     "meeting. Officials said they would watch incoming data on wages and consumer spending before deciding "
+     "whether further changes were needed later in the year."),
 ]
 
 
 def analysis_cases(texts, out_path) -> None:
-    """Python writing checks and word highlights, used by the Dart tests."""
-    from src.analysis import word_highlights, writing_signals
-    from src.predict import load_model
+    """Python writing checks, word highlights, reliability and sentence effects, used by the Dart tests."""
+    from src.analysis import reliability, sentence_effects, split_sentences, word_highlights, writing_signals
+    from src.calibrate import load_calibration
+    from src.predict import load_model, predict_news
 
     payload = json.loads((MOBILE_ASSETS / "model.json").read_text())
     model = load_model(payload["model_key"])
+    cal = load_calibration() if payload["model_key"] == "linear_svm" else None
     cases = []
     for t, x in texts:
-        cases.append({
+        signals = writing_signals(t, x)
+        case = {
             "title": t, "text": x,
             "signals": [{"key": s["key"], "warn": s["status"] == "warn", "detail": s["detail"]}
-                        for s in writing_signals(t, x)],
+                        for s in signals],
             "highlights": [[p, w] for p, w in word_highlights(model, t, x)],
-        })
+            "sentences": split_sentences(x),
+            "effects": sentence_effects(model, t, split_sentences(x)),
+        }
+        try:
+            result = predict_news(t, x, model, cal)
+        except ValueError:
+            result = None
+        if result is not None:
+            rel = reliability(model, t, x, result, signals)
+            case["reliability"] = {"level": rel["level"], "reasons": rel["reasons"]}
+        cases.append(case)
     out_path.write_text(json.dumps(cases, ensure_ascii=False, indent=1))
     print(f"Wrote {len(cases)} analysis cases -> {out_path.relative_to(config.ROOT)}")
 
