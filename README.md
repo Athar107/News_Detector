@@ -1,8 +1,14 @@
 # Fake News Detection System
 
 Binary classification of English news articles as **REAL-like** or **FAKE-like** using TF-IDF
-features and several scikit-learn models, with a Streamlit demo. Built from the project blueprint
-*"Fake News Detection System Using Multiple Machine Learning Models"*.
+features and several scikit-learn models. The best model is chosen automatically and used by a
+single-page **Streamlit web app** and an offline **Flutter mobile app** (Android/iOS). Built from the
+project blueprint *"Fake News Detection System Using Multiple Machine Learning Models"*.
+
+**The main part:** paste a headline and article, and the app tells you whether the writing looks
+like the REAL or FAKE news it learned from. It shows a calibrated confidence percentage and the words
+that drove the decision. You don't choose a model: the one with the best validation score
+(currently Linear SVM) is used automatically.
 
 > ⚠️ The models learn writing patterns from a 2015–2017 labelled dataset. They do **not** fact-check
 > anything. Treat every result as an estimate that needs human review and reliable sources.
@@ -55,16 +61,19 @@ not from whether a story is true. `python -m src.experiments` measures this:
 ## Project structure
 
 ```
-├── app.py                      Streamlit app (Home, Analyzer, Comparison, Evaluation, Dataset)
+├── app.py                      Streamlit app: one page, best model used automatically
 ├── src/
 │   ├── config.py               paths, label mapping (REAL=0, FAKE=1), TF-IDF settings
 │   ├── data_loader.py          load + label + validate CSVs, stratified 70/15/15 split
 │   ├── preprocessing.py        text cleaning (TextCleaner), duplicate removal
 │   ├── train.py                tune, select on validation, test once, save everything
 │   ├── evaluate.py             metrics, plots, re-check saved results
-│   ├── predict.py              load a model and classify new text (also a CLI)
+│   ├── predict.py              classify new text with the best model, explain the words (also a CLI)
+│   ├── calibrate.py            turn the SVM score into a calibrated probability (fit on validation)
+│   ├── export_mobile.py        export the best model to mobile/assets/model.json
 │   ├── eda.py                  exploratory figures
 │   └── experiments.py          shortcut / stop-word / leakage / temporal experiments
+├── mobile/                     Flutter app (Dart), runs the model offline; see mobile/README.md
 ├── notebooks/                  01 exploration · 02 preprocessing · 03 training · 04 evaluation
 ├── tests/test_pipeline.py      testing checklist (blueprint section 12)
 ├── data/raw/                   put True.csv and Fake.csv here (not committed)
@@ -119,6 +128,12 @@ The trained models are already in `models/`, so the app works straight after set
 streamlit run app.py
 ```
 
+It opens one page: paste a headline and article (or tap an example), then click **Analyze article**.
+The best model is used automatically. To compare with another model, open **Advanced** under the
+article box.
+
+For the mobile app, see [`mobile/README.md`](mobile/README.md).
+
 To retrain everything (needs the dataset; about 15–20 min on 4 CPU cores):
 
 ```bash
@@ -149,6 +164,12 @@ python -m src.evaluate
 python -m src.predict --title "Headline here" --text "Article body here"
 ```
 
+After retraining, update the mobile app's model:
+
+```bash
+python -m src.export_mobile
+```
+
 ```bash
 python -m pytest
 ```
@@ -175,8 +196,17 @@ numbers match `models/metrics.json`.
 8. **Saved artifacts:** each full pipeline (cleaner + TF-IDF + classifier) is a `.joblib` file, so the
    app uses exactly the training-time preprocessing.
 
-Probabilities are shown only for models that produce them (NB, LR, trees, soft voting). Linear SVM
-shows a *decision score*, which is clearly labelled as not a probability.
+9. **Calibration:** Linear SVM gives a decision score, not a probability. `src/calibrate.py` fits
+   Platt scaling, P(FAKE) = 1 / (1 + e^-(a·score + b)), on the **validation** split. On the test split
+   the calibrated probabilities have a Brier score of 0.006 and an expected calibration error of 0.3%.
+   The app's verdict follows the calibrated probability (≥ 50% → FAKE-like). This differs from the raw
+   SVM sign for 7 of 5,824 test articles, all right at the decision boundary.
+10. **Explanation:** for linear models, each word's contribution is its TF-IDF weight in the text
+   times the model's coefficient. The app shows the top words pushing toward FAKE and toward REAL.
+
+Uncalibrated models (when chosen under **Advanced**) show probabilities only if they produce them
+(NB, LR, trees, soft voting). A Linear SVM without calibration shows a *decision score*, clearly
+labelled as not a probability.
 
 ## Testing checklist (blueprint section 12)
 
@@ -184,8 +214,13 @@ shows a *decision score*, which is clearly labelled as not a probability.
 combined input; unknown words, emoji and accents; very long input; repeated input is deterministic;
 missing values handled; Reuters dateline stripped without losing the headline; duplicate and
 conflicting-label removal; stratified split; positive class and confusion-matrix orientation;
-SVM score never shown as a probability; every model scored on the same test examples. The app
-shows the disclaimer in the sidebar on every page and under every prediction.
+SVM score never shown as a probability without calibration; the calibrated verdict follows the
+probability; the default prediction uses the best model; every model scored on the same test examples;
+the mobile export reproduces the Python score. The disclaimer is shown on the app page and in the
+mobile app.
+
+`cd mobile` then `flutter test` checks that the Dart code matches Python. It also tests the app screen:
+empty input, the two examples and headline-only input.
 
 ## Limitations and responsible use
 
@@ -200,7 +235,7 @@ shows the disclaimer in the sidebar on every page and under every prediction.
 ## Future work
 
 LIAR as a separate cross-dataset experiment (needs a defined six-to-two label mapping); FakeNewsNet;
-transformer models; probability calibration for Linear SVM; source metadata in a clearly separate
+transformer models; source metadata in a clearly separate
 experiment.
 
 ## References

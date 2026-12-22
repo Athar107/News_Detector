@@ -166,3 +166,62 @@ def test_saved_metrics_consistent():
     n_test = m["dataset"]["split_sizes"]["test"]
     for r in m["models"].values():
         assert sum(map(sum, r["test"]["confusion_matrix"])) == n_test  # every model scored on the same test set
+
+
+# ------------------------------------------------------------------ best model, calibration, explanation, mobile export
+def test_explain_linear_and_non_linear(toy_df):
+    from src.predict import explain
+    df, _ = build_corpus(toy_df)
+    lin = make_pipeline(LogisticRegression()).set_params(tfidf__min_df=1, tfidf__max_df=1.0)
+    lin.fit(df["content"].tolist(), df["label"])
+    ex = explain(lin, "SHOCKING secret plot", "share before they delete it")
+    assert ex is not None and ex["fake"] and all(w > 0 for _, w in ex["fake"])
+    nb = make_pipeline(MultinomialNB()).set_params(tfidf__min_df=1, tfidf__max_df=1.0)
+    nb.fit(df["content"].tolist(), df["label"])
+    assert explain(nb, "a", "b") is None
+
+
+def test_calibrated_label_follows_probability(toy_df):
+    df, _ = build_corpus(toy_df)
+    svm = make_pipeline(LinearSVC()).set_params(tfidf__min_df=1, tfidf__max_df=1.0)
+    svm.fit(df["content"].tolist(), df["label"])
+    for cal in ({"a": 5.0, "b": 0.0}, {"a": 5.0, "b": 30.0}, {"a": 5.0, "b": -30.0}):
+        r = predict_news("Headline", "the central bank said on tuesday", svm, cal)
+        assert r["is_probability"] and r["calibrated"]
+        assert r["label_name"] == ("FAKE" if r["fake_probability"] >= 0.5 else "REAL")
+
+
+@pytest.mark.skipif(not METRICS.exists(), reason="train first: python -m src.train")
+def test_default_prediction_uses_best_model():
+    m = json.loads(METRICS.read_text())
+    r = predict_news("Senate passes budget", "Lawmakers approved the spending plan on Tuesday, officials said.")
+    assert r["label_name"] in {"REAL", "FAKE"}
+    if m["best_model"] == "linear_svm":
+        assert r["calibrated"] and 0.0 <= r["fake_probability"] <= 1.0
+
+
+MOBILE_MODEL = config.ROOT / "mobile" / "assets" / "model.json"
+
+
+@pytest.mark.skipif(not MOBILE_MODEL.exists(), reason="run python -m src.export_mobile")
+def test_mobile_export_is_consistent():
+    from src.predict import load_model
+    from src.preprocessing import clean_text
+
+    exp = json.loads(MOBILE_MODEL.read_text())
+    assert len(exp["terms"]) == len(exp["idf"]) == len(exp["coef"]) > 1000
+    model = load_model(exp["model_key"])
+    # recompute one score from the exported numbers with plain Python, as the Dart app does
+    import math
+    import re
+    vocab = {t: i for i, t in enumerate(exp["terms"])}
+    title, text = "BREAKING: secret video leaked", "Watch this before they delete it, read more here."
+    toks = re.findall(r"(?u)\b\w\w+\b", clean_text(f"{title} . {text}").lower())
+    counts = {}
+    for g in toks + [f"{a} {b}" for a, b in zip(toks, toks[1:])]:
+        if g in vocab:
+            counts[vocab[g]] = counts.get(vocab[g], 0) + 1
+    w = {i: (1 + math.log(c)) * exp["idf"][i] for i, c in counts.items()}
+    norm = math.sqrt(sum(v * v for v in w.values()))
+    score = exp["intercept"] + sum(v / norm * exp["coef"][i] for i, v in w.items())
+    assert score == pytest.approx(float(model.decision_function([f"{title} . {text}"])[0]), abs=1e-4)
