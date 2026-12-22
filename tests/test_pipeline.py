@@ -271,3 +271,61 @@ def test_report_has_verdict_checks_and_disclaimer(toy_model):
     rep = build_report("Senate passes budget", "Lawmakers approved the plan.", r,
                        writing_signals("Senate passes budget", "Lawmakers approved the plan."), None)
     assert "Verdict: Looks like" in rep and "Writing checks:" in rep and config.DISCLAIMER in rep
+
+
+# ------------------------------------------------------------------ reliability, what-if, batch
+ROMAN_URDU = ("Lahore mein kal raat se shadeed barish jari hai, kai ilaqon mein pani jama ho gaya hai. "
+              "Mehkama mosmiyat ke mutabiq barish ka silsila do din tak jari rahega.")
+WIRE = ("The central bank left its benchmark interest rate unchanged on Wednesday, saying inflation had "
+        "eased for a third straight month while hiring remained solid. Policymakers voted 9-1 to keep the "
+        "rate in its current range, the bank said in a statement after a two-day meeting. Officials said "
+        "they would watch incoming data on wages and consumer spending before deciding whether further "
+        "changes were needed later in the year.")
+
+
+def test_language_check():
+    from src.analysis import language_ok
+    assert language_ok("", ROMAN_URDU)[0] is False
+    assert language_ok("", "لاہور میں کل رات سے شدید بارش جاری ہے")[0] is False
+    assert language_ok("Bank holds rates", WIRE)[0] is True
+    # short all-caps headlines use few stop words but are still English
+    assert language_ok("DONALD TRUMP'S SEVEN ACTIONS To Protect American Workers", "")[0] is True
+
+
+def test_reliability_levels(toy_model):
+    from src.analysis import reliability
+    def rel(title, text):
+        return reliability(toy_model, title, text, predict_news(title, text, toy_model))
+    assert rel("", ROMAN_URDU)["level"] == "unsupported"
+    short = rel("Senate passes budget", "Lawmakers approved the plan.")
+    assert short["level"] == "caution" and any("Short text" in r for r in short["reasons"])
+    opinion = rel("Nobody is listening!", "You need to understand how bad this is. We are suffering and our "
+                  "leaders ignore us! " * 4)
+    assert any("opinion" in r for r in opinion["reasons"])
+
+
+def test_split_sentences():
+    from src.analysis import split_sentences
+    assert split_sentences('One here. "Two," he said. Three!\nFour') == ['One here.', '"Two," he said.', 'Three!', 'Four']
+    assert split_sentences("") == []
+
+
+def test_sentence_effects_match_leave_one_out(toy_model):
+    from src.analysis import _raw_scores, sentence_effects
+    sents = ["SHOCKING secret plot exposed!", "The central bank said on Tuesday rates were unchanged."]
+    eff = sentence_effects(toy_model, "", sents)
+    full, only_second = _raw_scores(toy_model, [combine_title_text("", " ".join(sents)),
+                                                combine_title_text("", sents[1])])
+    assert eff[0] == pytest.approx(full - only_second, abs=1e-6)
+    assert eff[0] > 0 > eff[1]
+
+
+def test_predict_many_matches_single_predictions(toy_model):
+    from src.analysis import predict_many
+    titles = ["Senate passes budget", "", "", "SHOCKING secret plot"]
+    texts = ["The central bank said on Tuesday rates were unchanged.", "", ROMAN_URDU, "you won't believe it!!!"]
+    rows = predict_many(toy_model, None, titles, texts)
+    assert rows[1]["label_name"] is None and rows[1]["reliability"] == "Empty row"
+    assert rows[2]["label_name"] is None and rows[2]["reliability"] == "Not English"
+    for i in (0, 3):
+        assert rows[i]["label_name"] == predict_news(titles[i], texts[i], toy_model)["label_name"]
