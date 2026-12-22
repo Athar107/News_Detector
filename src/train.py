@@ -243,6 +243,10 @@ def main(argv=None):
         "models": results,
     }
     (config.MODELS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str))
+    from src import calibrate
+    from src.predict import load_model
+    load_model.cache_clear()
+    calibrate.main()
     print(f"Done. Best model: {results[best_key]['display_name']} -> models/best_model.joblib")
 
 

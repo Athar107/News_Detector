@@ -1,0 +1,9 @@
+{
+  "model": "linear_svm",
+  "method": "Platt scaling: P(FAKE) = 1 / (1 + exp(-(a * decision_score + b)))",
+  "fitted_on": "validation split",
+  "a": 7.828595013483858,
+  "b": 0.3093142196046711,
+  "test_brier_score": 0.00616,
+  "test_expected_calibration_error": 0.00317
+}

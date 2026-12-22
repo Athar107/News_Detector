@@ -1,23 +1,78 @@
-"""Streamlit demo for the Fake News Detection System.
+"""Fake News Detector - Streamlit app (single page).
 
 Run from the project root:  streamlit run app.py
+The best model (chosen on validation data during training) is used automatically.
 """
 from __future__ import annotations
 
+import html
 import json
 import sys
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src import config  # noqa: E402
-from src.evaluate import plot_confusion_matrix  # noqa: E402
-from src.predict import available_models, load_model, predict_news  # noqa: E402
+from src.calibrate import load_calibration  # noqa: E402
+from src.predict import available_models, explain, load_model, predict_news  # noqa: E402
 
-st.set_page_config(page_title="Fake News Detection System", page_icon="📰", layout="wide")
+st.set_page_config(page_title="Fake News Detector", page_icon="📰", layout="centered",
+                   initial_sidebar_state="collapsed")
+
+EXAMPLES = {
+    "Wire-service style": (
+        "Central bank holds rates steady as inflation cools",
+        "The central bank left its benchmark interest rate unchanged on Wednesday, saying inflation "
+        "had eased for a third straight month while hiring remained solid. Policymakers voted 9-1 to "
+        "keep the rate in its current range, the bank said in a statement after a two-day meeting. "
+        "Officials said they would watch incoming data on wages and consumer spending before deciding "
+        "whether further changes were needed later in the year.",
+    ),
+    "Clickbait style": (
+        "BREAKING: Leaked video EXPOSES what the elites are hiding from you",
+        "You won't believe what just got leaked! This shocking video shows exactly what the mainstream "
+        "media refuses to tell you. Watch it before they take it down! Everyone is sharing this and the "
+        "establishment is furious. Wake up, people, this is the truth they never wanted you to see. "
+        "Read more and share this everywhere right now before it disappears!",
+    ),
+}
+
+CSS = """
+<style>
+#MainMenu, footer, [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stSidebar"],
+[data-testid="collapsedControl"] {display: none !important;}
+.block-container {padding-top: 2rem; max-width: 820px;}
+.hero {background: linear-gradient(135deg, #1e3a8a 0%, #4f46e5 55%, #7c3aed 100%);
+       color: #fff; border-radius: 20px; padding: 28px 30px; margin-bottom: 22px;
+       box-shadow: 0 10px 30px rgba(79,70,229,.25);}
+.hero h1 {color: #fff; font-size: 2.1rem; margin: 0 0 6px 0; padding: 0;}
+.hero p {margin: 0; opacity: .92; font-size: 1.02rem;}
+.chips {margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap;}
+.chip {background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+       padding: 4px 11px; border-radius: 999px; font-size: .82rem;}
+.result {border-radius: 18px; padding: 22px 24px; margin-top: 18px; border: 1px solid;}
+.result.fake {background: #fef2f2; border-color: #fecaca;}
+.result.real {background: #f0fdf4; border-color: #bbf7d0;}
+.verdict {font-size: 1.7rem; font-weight: 800; margin: 0;}
+.fake .verdict {color: #b91c1c;} .real .verdict {color: #15803d;}
+.sub {color: #475569; margin: 4px 0 16px 0;}
+.meter {position: relative; height: 14px; border-radius: 999px;
+        background: linear-gradient(90deg, #22c55e 0%, #facc15 50%, #ef4444 100%);}
+.marker {position: absolute; top: -5px; width: 6px; height: 24px; border-radius: 3px;
+         background: #0f172a; box-shadow: 0 0 0 3px #fff;}
+.meter-labels {display: flex; justify-content: space-between; font-size: .8rem;
+               color: #64748b; margin-top: 6px;}
+.conf {font-size: 1.05rem; margin-top: 14px;}
+.words h4 {margin: 18px 0 8px 0; font-size: .95rem; color: #334155;}
+.w {display: inline-block; padding: 3px 10px; margin: 0 6px 6px 0; border-radius: 8px;
+    font-size: .86rem; font-family: ui-monospace, monospace;}
+.w.f {background: #fee2e2; color: #991b1b;} .w.r {background: #dcfce7; color: #166534;}
+.disclaimer {font-size: .84rem; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0;
+             border-radius: 12px; padding: 12px 14px; margin-top: 22px;}
+</style>
+"""
 
 
 @st.cache_data
@@ -31,191 +86,121 @@ def get_model(key: str):
     return load_model(key)
 
 
-def metrics_frame(metrics: dict, split: str) -> pd.DataFrame:
-    rows = []
-    for key, r in metrics["models"].items():
-        m = r[split]
-        rows.append({
-            "Model": r["display_name"] + (" ★" if key == metrics["best_model"] else ""),
-            "Accuracy": m["accuracy"], "Precision (FAKE)": m["precision_fake"],
-            "Recall (FAKE)": m["recall_fake"], "F1 (FAKE)": m["f1_fake"], "Macro F1": m["f1_macro"],
-            "ROC-AUC": m["roc_auc"], "Classifier fit time (s)": r["train_time_s"],
-        })
-    return pd.DataFrame(rows)
+def pct(p: float) -> str:
+    if p >= 0.999:
+        return ">99.9%"
+    if p <= 0.001:
+        return "<0.1%"
+    return f"{p:.1%}"
 
 
+def word_chips(words, cls) -> str:
+    return "".join(f'<span class="w {cls}">{html.escape(w)}</span>' for w, _ in words)
+
+
+st.markdown(CSS, unsafe_allow_html=True)
 metrics = load_metrics()
-
-st.sidebar.title("📰 Fake News Detection")
-page = st.sidebar.radio(
-    "Navigate", ["Home", "News Analyzer", "Model Comparison", "Evaluation", "About Dataset"]
-)
-st.sidebar.warning(config.DISCLAIMER, icon="⚠️")
-
 if metrics is None:
-    st.error("No trained models found. Run `python -m src.train` from the project root first.")
+    st.error("No trained model found. Run `python -m src.train` from the project root first.")
     st.stop()
 
-models = available_models()
 best = metrics["best_model"]
+best_info = metrics["models"][best]
+st.markdown(
+    f"""<div class="hero"><h1>📰 Fake News Detector</h1>
+    <p>Paste a news headline and article. The model checks whether the writing looks more like
+    the real or the fake news it learned from.</p>
+    <div class="chips"><span class="chip">Model: {html.escape(best_info['display_name'])}</span>
+    <span class="chip">Test accuracy {best_info['test']['accuracy']:.1%}</span>
+    <span class="chip">F1 (fake) {best_info['test']['f1_fake']:.1%}</span>
+    <span class="chip">{metrics['dataset']['cleaning_log']['rows_out']:,} training articles</span></div>
+    </div>""",
+    unsafe_allow_html=True,
+)
 
-# ------------------------------------------------------------------ Home
-if page == "Home":
-    st.title("Fake News Detection System")
-    st.subheader("Using multiple machine-learning models")
-    st.markdown(
-        """
-This app classifies English news text as **REAL-like** or **FAKE-like** using models trained on
-the ISOT Fake and Real News dataset. Text is cleaned, turned into **TF-IDF** features
-(unigrams + bigrams), then passed to one of several classifiers.
+for key in ("title", "body"):
+    st.session_state.setdefault(key, "")
 
-**What it does**
-- Compares Naive Bayes, Logistic Regression, Linear SVM, Decision Tree, Random Forest
-  and a voting ensemble on the same held-out test data.
-- Lets you paste a headline and/or article and see each model's estimate.
+cols = st.columns([0.8] + [1.2] * len(EXAMPLES))
+cols[0].markdown("<div style='padding-top:8px;font-weight:600'>Try an example:</div>", unsafe_allow_html=True)
+for col, (name, (t, b)) in zip(cols[1:], EXAMPLES.items()):
+    if col.button(name, use_container_width=True):
+        st.session_state.title, st.session_state.body = t, b
 
-**What it does not do**
-- It does **not** check facts, sources, images or videos, and it does not search the internet.
-- It learned writing patterns from 2015–2017 US political/world news. Other topics, later
-  news and other languages (e.g. Urdu) are outside what it has seen.
-- Training-set labels come from the *publisher* (Reuters vs. flagged sites), so the
-  model partly learns publisher *style*, not truth.
-        """
-    )
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Models trained", len(metrics["models"]))
-    c2.metric("Selected model", metrics["models"][best]["display_name"])
-    c3.metric("Test F1 (FAKE), selected model", f"{metrics['models'][best]['test']['f1_fake']:.3f}")
+st.text_input("Headline", key="title", placeholder="e.g. Senate passes new budget bill")
+st.text_area("Article text", key="body", height=220, placeholder="Paste the article here…")
+words = len((st.session_state.title + " " + st.session_state.body).split())
+st.caption(f"{words} words · longer articles give more reliable results")
 
-# ------------------------------------------------------------------ Analyzer
-elif page == "News Analyzer":
-    st.title("News Analyzer")
-    keys = list(models)
+with st.expander("Advanced: compare with another model"):
+    others = {k: v for k, v in available_models().items()}
     choice = st.selectbox(
-        "Model", keys, index=keys.index(best) if best in keys else 0,
-        format_func=lambda k: models[k] + (" (selected on validation)" if k == best else ""),
+        "Model", list(others), index=list(others).index(best) if best in others else 0,
+        format_func=lambda k: others[k] + (" (recommended: best on validation)" if k == best else ""),
     )
-    title = st.text_input("Headline", max_chars=500)
-    body = st.text_area("Article text", height=260)
-    if st.button("Analyze", type="primary"):
-        try:
-            r = predict_news(title, body, get_model(choice))
-        except ValueError as e:
-            st.warning(str(e))
+
+analyze = st.button("🔍  Analyze article", type="primary", use_container_width=True)
+
+if analyze:
+    title, body = st.session_state.title, st.session_state.body
+    try:
+        if choice == best:
+            model = get_model(best)
+            cal = load_calibration()
+            r = predict_news(title, body, model, cal if cal and cal["model"] == best else None)
         else:
-            box = st.error if r["label"] == config.LABEL_FAKE else st.success
-            box(f"The model classifies this text as **{r['label_name']}-like** based on patterns "
-                "learned from the training dataset.")
-            if r["is_probability"]:
-                p = r["fake_probability"]
-                st.write(f"Model-estimated probability of FAKE-like: **{p:.1%}**  ·  REAL-like: **{1 - p:.1%}**")
-                st.progress(p)
-                st.caption("This is the model's confidence, not the probability that the article is true or false.")
-            elif r["decision_score"] is not None:
-                st.write(f"Decision score: **{r['decision_score']:+.3f}** (positive = FAKE-like, negative = REAL-like)")
-                st.caption("This model gives a distance from its decision boundary, not a probability.")
-            for w in r["warnings"]:
-                st.info(w)
-            with st.expander("Compare with every model"):
-                rows = []
-                for k, name in models.items():
-                    rr = predict_news(title, body, get_model(k))
-                    score = (f"P(FAKE)={rr['fake_probability']:.2f}" if rr["is_probability"]
-                             else f"score={rr['decision_score']:+.2f}" if rr["decision_score"] is not None else "–")
-                    rows.append({"Model": name, "Prediction": rr["label_name"] + "-like", "Score": score})
-                st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-            st.warning(config.DISCLAIMER, icon="⚠️")
+            model = get_model(choice)
+            r = predict_news(title, body, model)
+    except ValueError as e:
+        st.warning(str(e))
+    else:
+        fake = r["label"] == config.LABEL_FAKE
+        verdict = "Looks like FAKE news" if fake else "Looks like REAL news"
+        meter, conf = "", ""
+        if r["is_probability"]:
+            p = r["fake_probability"]
+            left = min(max(p, 0.0), 1.0) * 100
+            meter = (f'<div class="meter"><div class="marker" style="left: calc({left:.1f}% - 3px)"></div></div>'
+                     '<div class="meter-labels"><span>REAL-like</span><span>uncertain</span><span>FAKE-like</span></div>')
+            sure = p if fake else 1 - p
+            conf = (f'<div class="conf">Model confidence: <b>{pct(sure)}</b> '
+                    f'{"FAKE" if fake else "REAL"}-like</div>')
+        elif r["decision_score"] is not None:
+            conf = (f'<div class="conf">Decision score: <b>{r["decision_score"]:+.2f}</b> '
+                    '(positive = FAKE-like). This model gives no probability.</div>')
+        ex = explain(model, title, body)
+        words_html = ""
+        if ex and (ex["fake"] or ex["real"]):
+            words_html = '<div class="words">'
+            if ex["fake"]:
+                words_html += "<h4>Words pushing toward FAKE</h4>" + word_chips(ex["fake"], "f")
+            if ex["real"]:
+                words_html += "<h4>Words pushing toward REAL</h4>" + word_chips(ex["real"], "r")
+            words_html += "</div>"
+        st.markdown(
+            f"""<div class="result {'fake' if fake else 'real'}">
+            <p class="verdict">{'⚠️' if fake else '✅'} {verdict}</p>
+            <p class="sub">The writing resembles {'fake' if fake else 'real'} articles in the training data.
+            This is a pattern match, not a fact-check.</p>
+            {meter}{conf}{words_html}</div>""",
+            unsafe_allow_html=True,
+        )
+        for w in r["warnings"]:
+            st.info(w)
 
-# ------------------------------------------------------------------ Comparison
-elif page == "Model Comparison":
-    st.title("Model Comparison")
-    st.markdown(
-        f"All models use the same split, TF-IDF settings and evaluation. **FAKE is the positive class.** "
-        f"The selected model (★) was chosen by *{metrics['selection_rule']}*; test results were computed "
-        "once, after selection."
-    )
-    split = st.radio("Data split", ["test", "val"], horizontal=True,
-                     format_func=lambda s: {"test": "Test (final)", "val": "Validation (selection)"}[s])
-    df = metrics_frame(metrics, split)
-    st.dataframe(df.style.format(precision=4).highlight_max(
-        subset=["Accuracy", "Precision (FAKE)", "Recall (FAKE)", "F1 (FAKE)"], color="#d4edda"),
-        hide_index=True, use_container_width=True)
-    st.caption(f"Fit times exclude the shared TF-IDF step ({metrics.get('tfidf_fit_time_s', '?')} s on the training split).")
-    bar = config.FIGURES_DIR / f"model_comparison_{split}.png"
-    if bar.exists():
-        st.image(str(bar), caption="Note the y-axis starts above zero to make differences visible.")
-    fig_path = config.FIGURES_DIR / "roc_pr_curves_test.png"
-    if fig_path.exists():
-        st.image(str(fig_path), caption="ROC and precision-recall curves on the test split")
-    exp = config.REPORTS_DIR / "experiments.csv"
-    if exp.exists():
-        st.subheader("Robustness experiments (Logistic Regression)")
-        st.dataframe(pd.read_csv(exp), hide_index=True, use_container_width=True)
-        st.caption("A model that sees only the `subject` column, or raw text with the Reuters dateline, "
-                   "shows how easily this dataset can be 'solved' by shortcuts. See README.")
-
-# ------------------------------------------------------------------ Evaluation
-elif page == "Evaluation":
-    st.title("Evaluation")
-    key = st.selectbox("Model", list(metrics["models"]), index=list(metrics["models"]).index(best),
-                       format_func=lambda k: metrics["models"][k]["display_name"])
-    r = metrics["models"][key]
-    c1, c2 = st.columns([1, 1.3])
-    with c1:
-        st.pyplot(plot_confusion_matrix(r["test"]["confusion_matrix"], f"{r['display_name']} (test)"))
-        (tn, fp), (fn, tp) = r["test"]["confusion_matrix"]
-        st.caption(f"{fp} REAL articles were flagged FAKE-like (false alarms); "
-                   f"{fn} FAKE articles were missed.")
-    with c2:
-        rep = pd.DataFrame(r["test"]["classification_report"]).T
-        st.markdown("**Classification report (test)**")
-        st.dataframe(rep.style.format(precision=4), use_container_width=True)
-        if r["best_params"]:
-            st.markdown("**Tuned hyperparameters** (3-fold CV on training data)")
-            st.json(r["best_params"])
-
-# ------------------------------------------------------------------ Dataset
-elif page == "About Dataset":
-    st.title("About the Dataset")
-    d = metrics["dataset"]
-    v = d["validation_report"]
-    st.markdown(
-        """
-**Source:** ISOT Fake and Real News Dataset (`True.csv`, `Fake.csv`), distributed on Kaggle:
-<https://www.kaggle.com/datasets/clmentbisaillon/fake-and-real-news-dataset>.
-REAL articles were collected from Reuters; FAKE articles from websites flagged as unreliable by
-PolitiFact and Wikipedia.
-
-**Label mapping:** `REAL = 0`, `FAKE = 1` (FAKE is the positive class).
-**Model input:** `title + " . " + text`. The `subject` and `date` columns are **not** used as features.
-        """
-    )
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Raw rows", f"{v['rows']:,}")
-    c2.metric("Duplicates removed", f"{d['cleaning_log']['duplicates_removed']:,}")
-    c3.metric("Rows used", f"{d['cleaning_log']['rows_out']:,}")
-    st.markdown("**Class balance and split sizes (after cleaning)**")
-    st.dataframe(pd.DataFrame(d["split_class_counts"]).T.assign(Total=lambda x: x.sum(axis=1)),
-                 use_container_width=True)
+with st.expander("How does this work?"):
     st.markdown(
         f"""
-**Preprocessing notes**
-- Missing titles/bodies become empty strings (never the word "nan"); {v['empty_text_bodies']} articles have
-  an empty body and are kept when they have a headline.
-- Exact and near-duplicate articles (same text after lowercasing and removing punctuation) were removed
-  **before** splitting, so no article appears in both training and test data.
-- **Source fingerprints removed:** {v['class_counts'].get('REAL', 0):,} REAL articles almost all start with a
-  Reuters dateline (`WASHINGTON (Reuters) -`), and FAKE articles have apostrophes stripped ("don t") and
-  image credits. These are removed or normalized so models must use the wording of the article.
-- The `subject` categories never overlap between classes
-  ({', '.join(v['subjects_by_label']['REAL'])} vs. {', '.join(v['subjects_by_label']['FAKE'])}),
-  so using them would be cheating.
-- Date range: {v['date_range'][0]} to {v['date_range'][1]} ({v['unparseable_dates']} unparseable dates).
+- The text is cleaned, then turned into **TF-IDF** word and two-word-phrase features.
+- **{best_info['display_name']}** was picked automatically as the best of
+  {len(metrics['models'])} models on validation data, then tested once on
+  {metrics['dataset']['split_sizes']['test']:,} unseen articles.
+- The confidence percentage is calibrated on validation data, so 90% means the model is right
+  about 9 times in 10 *on articles like the training data*.
+- Training data: the ISOT dataset of US politics and world news, 2015–2017. REAL articles come
+  from Reuters, FAKE ones from sites flagged as unreliable. The model therefore learns writing
+  **style**, and it can be wrong on other topics, newer news or other languages.
         """
     )
-    for name in ("eda_class_balance", "eda_subjects", "eda_timeline", "eda_length_distribution"):
-        p = config.FIGURES_DIR / f"{name}.png"
-        if p.exists():
-            st.image(str(p))
-    st.markdown("**Files used**")
-    st.dataframe(pd.DataFrame(d["files"]), hide_index=True, use_container_width=True)
+
+st.markdown(f'<div class="disclaimer">⚠️ {html.escape(config.DISCLAIMER)}</div>', unsafe_allow_html=True)
