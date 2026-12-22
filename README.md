@@ -5,10 +5,20 @@ features and several scikit-learn models. The best model is chosen automatically
 single-page **Streamlit web app** and an offline **Flutter mobile app** (Android/iOS). Built from the
 project blueprint *"Fake News Detection System Using Multiple Machine Learning Models"*.
 
-**The main part:** paste a headline and article, and the app tells you whether the writing looks
-like the REAL or FAKE news it learned from. It shows a calibrated confidence percentage and the words
-that drove the decision. You don't choose a model: the one with the best validation score
-(currently Linear SVM) is used automatically.
+**The main part:** paste a headline and article, or a link to one, and the app tells you whether
+the writing looks like real reporting or fake news. You don't choose a model: the one with the best
+validation score (currently Linear SVM) is used automatically.
+
+App features (web and mobile):
+
+- **Verdict with calibrated confidence**, shown on a REAL-to-FAKE meter.
+- **Explanations:** the words pointing to FAKE and REAL, and the article with those words highlighted.
+- **Writing checks:** six rule-based checks shown next to the verdict: sensational phrases, ALL-CAPS
+  words, exclamation marks, named sources, addressing the reader, and length.
+- **Check a link:** the app downloads the page and extracts the headline and article text.
+- **History** of recent checks (saved on the phone in the mobile app).
+- **Report:** download (web) or share (mobile) a text report of a check.
+- The mobile app also has paste-from-clipboard buttons, dark mode, and works offline for pasted text.
 
 > ⚠️ The models learn writing patterns from a 2015–2017 labelled dataset. They do **not** fact-check
 > anything. Treat every result as an estimate that needs human review and reliable sources.
@@ -69,6 +79,7 @@ not from whether a story is true. `python -m src.experiments` measures this:
 │   ├── train.py                tune, select on validation, test once, save everything
 │   ├── evaluate.py             metrics, plots, re-check saved results
 │   ├── predict.py              classify new text with the best model, explain the words (also a CLI)
+│   ├── analysis.py             writing checks, word highlights, reading a link, reports
 │   ├── calibrate.py            turn the SVM score into a calibrated probability (fit on validation)
 │   ├── export_mobile.py        export the best model to mobile/assets/model.json
 │   ├── eda.py                  exploratory figures
@@ -128,9 +139,9 @@ The trained models are already in `models/`, so the app works straight after set
 streamlit run app.py
 ```
 
-It opens one page: paste a headline and article (or tap an example), then click **Analyze article**.
-The best model is used automatically. To compare with another model, open **Advanced** under the
-article box.
+Paste a headline and article (or try an example) and click **Analyze article**, or open the
+**Check a link** tab and paste a news URL. The result shows the verdict, confidence, highlighted
+article, writing checks, a report download, and your recent checks.
 
 For the mobile app, see [`mobile/README.md`](mobile/README.md).
 

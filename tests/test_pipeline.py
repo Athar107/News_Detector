@@ -225,3 +225,49 @@ def test_mobile_export_is_consistent():
     norm = math.sqrt(sum(v * v for v in w.values()))
     score = exp["intercept"] + sum(v / norm * exp["coef"][i] for i, v in w.items())
     assert score == pytest.approx(float(model.decision_function([f"{title} . {text}"])[0]), abs=1e-4)
+
+
+# ------------------------------------------------------------------ product features (src/analysis.py)
+def test_writing_signals_flag_clickbait_and_pass_wire_style():
+    from src.analysis import writing_signals
+    bad = {s["key"]: s for s in writing_signals(
+        "BREAKING: SHOCKING VIDEO EXPOSED", "You won't believe this!!! Share this before they delete it, you people!")}
+    assert bad["sensational"]["status"] == "warn" and bad["exclamation"]["status"] == "warn"
+    assert bad["caps"]["status"] == "warn" and bad["sources"]["status"] == "warn"
+    good = {s["key"]: s for s in writing_signals(
+        "Senate passes budget", "Lawmakers approved the plan on Tuesday, officials said. "
+        "According to a statement, the vote was 60-40, a spokesperson told reporters.")}
+    assert good["sensational"]["status"] == "ok" and good["sources"]["status"] == "ok"
+    assert good["caps"]["status"] == "ok" and good["exclamation"]["status"] == "ok"
+
+
+def test_word_highlights_cover_text_and_lean_the_right_way(toy_df):
+    from src.analysis import word_highlights
+    df, _ = build_corpus(toy_df)
+    lin = make_pipeline(LogisticRegression()).set_params(tfidf__min_df=1, tfidf__max_df=1.0)
+    lin.fit(df["content"].tolist(), df["label"])
+    title, text = "SHOCKING secret plot", "the central bank said on tuesday"
+    pieces = word_highlights(lin, title, text)
+    assert "".join(p for p, _ in pieces) == combine_title_text(title, text)
+    w = dict(pieces)
+    assert w["SHOCKING"] > 0 and w["bank"] < 0
+
+
+def test_extract_article_and_errors():
+    from src.analysis import ArticleFetchError, extract_article
+    t, b = extract_article(
+        '<html><head><meta property="og:title" content="Big story"></head><body><nav><p>'
+        + "menu " * 20 + "</p></nav><article><p>The minister said the plan would go ahead next week, "
+        "officials confirmed.</p><p>short</p><script>x=1</script></article></body></html>")
+    assert t == "Big story"
+    assert b == "The minister said the plan would go ahead next week, officials confirmed."
+    with pytest.raises(ArticleFetchError):
+        extract_article("<html><body><p>tiny</p></body></html>")
+
+
+def test_report_has_verdict_checks_and_disclaimer(toy_model):
+    from src.analysis import build_report, writing_signals
+    r = predict_news("Senate passes budget", "Lawmakers approved the plan.", toy_model)
+    rep = build_report("Senate passes budget", "Lawmakers approved the plan.", r,
+                       writing_signals("Senate passes budget", "Lawmakers approved the plan."), None)
+    assert "Verdict: Looks like" in rep and "Writing checks:" in rep and config.DISCLAIMER in rep

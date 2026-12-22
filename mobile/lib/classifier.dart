@@ -90,8 +90,6 @@ class Prediction {
 class FakeNewsClassifier {
   FakeNewsClassifier._({
     required this.modelName,
-    required this.testAccuracy,
-    required this.testF1Fake,
     required this.trainingArticles,
     required this.disclaimer,
     required Map<String, int> vocabulary,
@@ -112,8 +110,6 @@ class FakeNewsClassifier {
   static final _token = RegExp(r'[\p{L}\p{N}_]{2,}', unicode: true);
 
   final String modelName;
-  final double testAccuracy;
-  final double testF1Fake;
   final int trainingArticles;
   final String disclaimer;
 
@@ -139,8 +135,6 @@ class FakeNewsClassifier {
     final cal = j['calibration'] as Map<String, dynamic>;
     return FakeNewsClassifier._(
       modelName: j['model_name'] as String,
-      testAccuracy: (j['test_accuracy'] as num).toDouble(),
-      testF1Fake: (j['test_f1_fake'] as num).toDouble(),
       trainingArticles: j['training_articles'] as int,
       disclaimer: j['disclaimer'] as String,
       vocabulary: vocab,
@@ -176,6 +170,13 @@ class FakeNewsClassifier {
       weights.updateAll((_, w) => w / norm);
     }
     return weights;
+  }
+
+  /// Contribution of each feature (word or two-word phrase) present in the text:
+  /// TF-IDF weight x coefficient. Positive = toward FAKE.
+  Map<String, double> termContributions(String title, String text) {
+    final x = vectorize(TextCleaner.clean(TextCleaner.combine(title, text)));
+    return {for (final e in x.entries) _terms[e.key]: e.value * _coef[e.key]};
   }
 
   /// Throws [ArgumentError] when there is no text to analyze.
