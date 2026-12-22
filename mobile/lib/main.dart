@@ -77,6 +77,7 @@ class _FakeNewsAppState extends State<FakeNewsApp> {
     return AppServices(
       settings: _settings,
       factCheck: widget.factCheck ?? (q) => searchFactChecks(q, _settings.factCheckKey),
+      keyRequired: widget.factCheck == null,
       child: MaterialApp(
         title: 'Fake News Detector',
         debugShowCheckedModeBanner: false,

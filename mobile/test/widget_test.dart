@@ -319,4 +319,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings_intro')), findsOneWidget);
   });
+
+  testWidgets('without a key, the fact-check card offers setup and searches once the key is saved', (tester) async {
+    await tester.pumpWidget(FakeNewsApp(
+      classifier: Future.value(model),
+      history: history,
+      fetcher: fakeFetcher,
+      settings: settings,
+      shareListener: (cb) async {},
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wire-service style'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'analyze');
+    expect(find.byKey(const Key('factcheck_setup')), findsOneWidget);
+    expect(find.byKey(const Key('factcheck_search')), findsNothing);
+    await tapKey(tester, 'factcheck_add_key');
+    await tester.enterText(find.byKey(const Key('factcheck_key')), 'MY-KEY');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(settings.factCheckKey, 'MY-KEY');
+    expect(find.byKey(const Key('factcheck_setup')), findsNothing);
+  });
 }

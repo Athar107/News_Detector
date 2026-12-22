@@ -106,7 +106,7 @@ List<FactCheck> parseFactChecks(Map<String, dynamic> json) {
 Future<List<FactCheck>> searchFactChecks(String query, String apiKey,
     {http.Client? client, int pageSize = 8}) async {
   if (apiKey.trim().isEmpty) {
-    throw const FactCheckException('Add a free Google API key in About \u2192 Fact-check settings to search '
+    throw const FactCheckException('Add a free Google API key in About \u2192 Settings \u2192 Fact-check API key to search '
         'published fact-checks.', needsKey: true);
   }
   if (query.trim().isEmpty) throw const FactCheckException('There is no headline to search for.');
@@ -119,7 +119,7 @@ Future<List<FactCheck>> searchFactChecks(String query, String apiKey,
   try {
     final resp = await c.get(uri).timeout(const Duration(seconds: 12));
     if (resp.statusCode == 400 && resp.body.contains('API_KEY_INVALID')) {
-      throw const FactCheckException('The Google API key is not valid. Check it in About \u2192 Fact-check settings.',
+      throw const FactCheckException('The Google API key is not valid. Check it in About \u2192 Settings \u2192 Fact-check API key.',
           needsKey: true);
     }
     if (resp.statusCode == 403) {

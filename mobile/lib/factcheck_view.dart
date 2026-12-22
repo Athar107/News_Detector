@@ -92,6 +92,10 @@ class _FactCheckCardState extends State<FactCheckCard> {
   Widget build(BuildContext context) {
     final services = AppServices.maybeOf(context);
     if (services == null || widget.query.isEmpty) return const SizedBox.shrink();
+    return ListenableBuilder(listenable: services.settings, builder: (context, _) => _card(context, services));
+  }
+
+  Widget _card(BuildContext context, AppServices services) {
     final pal = Palette.of(context);
     return SectionCard(
       title: 'Published fact-checks',
@@ -110,7 +114,9 @@ class _FactCheckCardState extends State<FactCheckCard> {
           child: Text('\u201c${widget.query}\u201d', style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic)),
         ),
         const SizedBox(height: 10),
-        if (_results == null)
+        if (_results == null && services.keyRequired && services.settings.factCheckKey.isEmpty)
+          _KeySetup(services: services, onSaved: () => _search(services))
+        else if (_results == null)
           OutlinedButton.icon(
             key: const Key('factcheck_search'),
             onPressed: _busy ? null : () => _search(services),
@@ -195,6 +201,51 @@ class _FactCheckTile extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Shown instead of the search button until a Google API key is saved.
+class _KeySetup extends StatelessWidget {
+  const _KeySetup({required this.services, required this.onSaved});
+
+  final AppServices services;
+  final VoidCallback onSaved;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    return Container(
+      key: const Key('factcheck_setup'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('One-time setup needed', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text('Fact-check search uses Google\u2019s free Fact Check Tools API. Create a free API key '
+            '(about 5 minutes), then paste it here once.',
+            style: TextStyle(color: pal.muted, fontSize: 13, height: 1.4)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          FilledButton.tonalIcon(
+            key: const Key('factcheck_add_key'),
+            onPressed: () async {
+              await showFactCheckKeyDialog(context, services.settings);
+              if (services.settings.factCheckKey.isNotEmpty) onSaved();
+            },
+            icon: const Icon(Icons.key_rounded, size: 18),
+            label: const Text('Add API key'),
+          ),
+          TextButton.icon(
+            onPressed: () => openLink(context, factCheckKeyHelpUrl),
+            icon: const Icon(Icons.open_in_new_rounded, size: 18),
+            label: const Text('Get a free key'),
+          ),
+        ]),
+      ]),
     );
   }
 }
