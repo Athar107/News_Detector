@@ -1,21 +1,20 @@
 # Fake News Detector: mobile app (Flutter / Dart)
 
-An Android and iOS app that classifies a news headline and article as REAL-like or FAKE-like.
-It runs **fully offline**: the trained model ships inside the app (`assets/model.json`, 1.6 MB),
-and no text ever leaves the phone.
+An Android and iOS app that checks whether a news article reads like real reporting or fake news.
+The model ships inside the app (`assets/model.json`, 1.6 MB), so pasted text is analyzed **on the
+phone** and never uploaded.
 
-The Dart code in `lib/classifier.dart` is a port of the Python pipeline:
-text cleaning → TF-IDF (words and two-word phrases) → the selected linear model (Linear SVM) →
-calibrated probability. `test/classifier_test.dart` checks it against Python. On all 5,824 test
-articles the cleaned text was identical and the scores matched to within 0.0001, so the app has
-the same accuracy as the Python model (99.2% on the test split).
+## Features
 
-## What the app shows
+- **Check** tab: paste a headline and article (paste buttons included) or a **link**. Shows the verdict,
+  calibrated confidence meter, words pointing to FAKE or REAL, six **writing checks**, and the article with
+  the influential words **highlighted**. **Share report** sends a text summary to any app.
+- **History** tab: every check is saved on the phone. Tap one to see it again, swipe to delete, or clear all.
+- **About** tab: how it works, privacy and limitations.
+- Light and dark mode follow the phone's setting.
 
-- A verdict: "Looks like FAKE news" or "Looks like REAL news".
-- A meter and a calibrated confidence percentage.
-- The words that pushed the decision toward FAKE and toward REAL.
-- A warning for very short inputs, and a disclaimer that this is not a fact-check.
+The Dart code (`lib/classifier.dart`, `lib/analysis.dart`) is a port of the Python code. The tests in
+`test/` check that cleaning, scores, writing checks and highlights match Python exactly.
 
 ## Run it on your laptop
 

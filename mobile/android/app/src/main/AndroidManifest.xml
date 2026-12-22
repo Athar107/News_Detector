@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- needed only to download an article when the user checks a link -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Fake News Detector"
         android:name="${applicationName}"

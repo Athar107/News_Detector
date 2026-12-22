@@ -61,8 +61,6 @@ def export(out_path=MOBILE_ASSETS / "model.json") -> dict:
         "model_key": key,
         "model_name": info["display_name"],
         "trained_utc": metrics["created_utc"],
-        "test_accuracy": info["test"]["accuracy"],
-        "test_f1_fake": info["test"]["f1_fake"],
         "training_articles": metrics["dataset"]["cleaning_log"]["rows_out"],
         "labels": {"0": "REAL", "1": "FAKE"},
         "calibration": calibration,
@@ -123,6 +121,37 @@ HANDWRITTEN = [
 ]
 
 
+EXAMPLE_TEXTS = [
+    ("BREAKING: Leaked video EXPOSES what the elites are hiding from you",
+     "You won't believe what just got leaked! This shocking video shows exactly what the mainstream "
+     "media refuses to tell you. Watch it before they take it down! Wake up, people! Read more!"),
+    ("Port workers end strike after agreeing pay deal",
+     "Dock workers returned to work on Thursday after union leaders accepted a revised pay offer, the "
+     "port authority said. The agreement raises wages by 6 percent, according to a statement. "
+     "\u201cThis is a fair outcome,\u201d a union spokesperson told reporters."),
+    ("YOU WON\u2019T BELIEVE THIS", "THEY DON\u2019T WANT YOU TO KNOW!!! SHARE THIS NOW, YOUR FRIENDS NEED IT. You, you, you."),
+]
+
+
+def analysis_cases(texts, out_path) -> None:
+    """Python writing checks and word highlights, used by the Dart tests."""
+    from src.analysis import word_highlights, writing_signals
+    from src.predict import load_model
+
+    payload = json.loads((MOBILE_ASSETS / "model.json").read_text())
+    model = load_model(payload["model_key"])
+    cases = []
+    for t, x in texts:
+        cases.append({
+            "title": t, "text": x,
+            "signals": [{"key": s["key"], "warn": s["status"] == "warn", "detail": s["detail"]}
+                        for s in writing_signals(t, x)],
+            "highlights": [[p, w] for p, w in word_highlights(model, t, x)],
+        })
+    out_path.write_text(json.dumps(cases, ensure_ascii=False, indent=1))
+    print(f"Wrote {len(cases)} analysis cases -> {out_path.relative_to(config.ROOT)}")
+
+
 def main(argv=None):
     import argparse
 
@@ -132,6 +161,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     export()
     parity_cases(HANDWRITTEN, config.ROOT / "mobile" / "test" / "fixtures" / "parity_cases.json")
+    analysis_cases(HANDWRITTEN + list(EXAMPLE_TEXTS),
+                   config.ROOT / "mobile" / "test" / "fixtures" / "analysis_cases.json")
     if args.parity_file:
         from pathlib import Path
 

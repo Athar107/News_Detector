@@ -39,9 +39,8 @@ TFIDF_PARAMS = dict(
 )
 
 DISCLAIMER = (
-    "This result is a machine-learning estimate based on writing patterns in the "
-    "training dataset (ISOT, 2015-2017). It is NOT a fact-check. Always verify "
-    "claims with reliable, independent sources and human review."
+    "Results are automated estimates based on writing style, not a fact-check. "
+    "Always verify important claims with trusted, independent sources."
 )
 
 for _d in (DATA_PROCESSED, MODELS_DIR, FIGURES_DIR):
