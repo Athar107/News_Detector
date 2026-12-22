@@ -2,6 +2,9 @@
 // article from a link, a shareable report, a reliability check, a
 // sentence-by-sentence breakdown, and checking many headlines at once.
 // Mirrors src/analysis.py; test/analysis_test.dart checks they agree.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
@@ -141,6 +144,35 @@ class ArticleFetchException implements Exception {
   String toString() => message;
 }
 
+/// Shown in the browser version, where websites cannot be downloaded (browser security, CORS).
+const webLinkLimitation = 'Your browser does not let this web version read other websites. Link checking '
+    'works in the Android app and in the Streamlit web app. Here, copy the article text and paste it in '
+    'the Article tab.';
+
+/// Why a download failed, in plain words.
+String fetchFailureMessage(Object error, {bool onWeb = kIsWeb}) {
+  if (error is TimeoutException) return 'The website took too long to answer. Try again, or paste the text.';
+  if (onWeb) return webLinkLimitation;
+  final e = error.toString();
+  if (e.contains('Failed host lookup') || e.contains('No address associated')) {
+    return 'Could not find that website. Check the address and your internet connection.';
+  }
+  if (e.contains('Handshake') || e.contains('CERTIFICATE')) {
+    return 'Could not open a secure connection to that website. Paste the article text instead.';
+  }
+  if (e.contains('Connection refused') || e.contains('Connection reset') || e.contains('Network is unreachable')) {
+    return 'Could not connect to that website. Check your internet connection, or paste the text.';
+  }
+  return 'Could not open the link. Check your internet connection and the address, or paste the text.';
+}
+
+String statusMessage(int code) => switch (code) {
+      401 || 403 || 429 => 'This website blocks automatic reading (error $code). Open the article in your '
+          'browser, copy the text and paste it in the Article tab.',
+      404 || 410 => 'That page was not found (error $code). Check the address.',
+      _ => 'The website answered with error $code. Try again later, or paste the text.',
+    };
+
 /// Downloads a news page and returns (headline, body).
 Future<(String, String)> fetchArticle(String url, {http.Client? client}) async {
   var u = url.trim();
@@ -150,17 +182,18 @@ Future<(String, String)> fetchArticle(String url, {http.Client? client}) async {
   final c = client ?? http.Client();
   try {
     final resp = await c.get(uri, headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; FakeNewsDetector/1.0)',
+      // a standard mobile-browser identification; many news sites refuse unknown clients
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) '
+          'Chrome/124.0 Mobile Safari/537.36 FakeNewsDetector/1.3',
       'Accept': 'text/html,application/xhtml+xml',
-    }).timeout(const Duration(seconds: 12));
-    if (resp.statusCode >= 400) {
-      throw ArticleFetchException('The site answered with error ${resp.statusCode}.');
-    }
+      'Accept-Language': 'en',
+    }).timeout(const Duration(seconds: 15));
+    if (resp.statusCode >= 400) throw ArticleFetchException(statusMessage(resp.statusCode));
     return extractArticle(resp.body);
   } on ArticleFetchException {
     rethrow;
   } catch (e) {
-    throw const ArticleFetchException('Could not open the link. Check your internet connection and the address.');
+    throw ArticleFetchException(fetchFailureMessage(e));
   } finally {
     if (client == null) c.close();
   }
@@ -185,6 +218,10 @@ String _text(dom.Element e) => e.text.replaceAll(RegExp(r'\s+'), ' ').trim();
   final body = root.querySelectorAll('p').map(_text).where((p) => p.length >= 40).join('\n\n');
   if (body.isEmpty) {
     throw const ArticleFetchException('No article text was found on that page. Copy and paste the text instead.');
+  }
+  if (body.split(RegExp(r'\s+')).length < 60) {
+    throw const ArticleFetchException('That page has very little article text. It may be a home page or a list '
+        'of stories: open a single article and check its link, or paste the text.');
   }
   return (title, body);
 }

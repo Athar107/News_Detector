@@ -255,12 +255,16 @@ def test_word_highlights_cover_text_and_lean_the_right_way(toy_df):
 
 def test_extract_article_and_errors():
     from src.analysis import ArticleFetchError, extract_article
+    para = ("The minister said the plan would go ahead next week, officials confirmed on Tuesday after "
+            "a long meeting with regional leaders and business groups in the capital.")
     t, b = extract_article(
         '<html><head><meta property="og:title" content="Big story"></head><body><nav><p>'
-        + "menu " * 20 + "</p></nav><article><p>The minister said the plan would go ahead next week, "
-        "officials confirmed.</p><p>short</p><script>x=1</script></article></body></html>")
+        + "menu " * 20 + f"</p></nav><article><p>{para}</p><p>short</p><p>{para}</p><p>{para}</p>"
+        "<script>x=1</script></article></body></html>")
     assert t == "Big story"
-    assert b == "The minister said the plan would go ahead next week, officials confirmed."
+    assert b == "\n\n".join([para] * 3)
+    with pytest.raises(ArticleFetchError, match="very little"):
+        extract_article(f"<html><body><p>{para}</p></body></html>")
     with pytest.raises(ArticleFetchError):
         extract_article("<html><body><p>tiny</p></body></html>")
 

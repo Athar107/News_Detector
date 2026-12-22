@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:fake_news_detector/analysis.dart';
 import 'package:fake_news_detector/classifier.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   final model = FakeNewsClassifier.fromJsonString(File('assets/model.json').readAsStringSync());
@@ -78,14 +81,45 @@ void main() {
   });
 
   test('article extraction finds headline and paragraphs, skips menus', () {
+    const para = 'The minister said the plan would go ahead next week, officials confirmed on Tuesday after '
+        'a long meeting with regional leaders and business groups in the capital.';
     const page = '<html><head><meta property="og:title" content="Big story"></head><body>'
         '<nav><p>Menu link that is long enough to count as a paragraph</p></nav><article>'
-        '<p>The minister said the plan would go ahead next week, officials confirmed.</p>'
-        '<p>short</p><script>var x = 1;</script></article></body></html>';
+        '<p>$para</p><p>short</p><p>$para</p><p>$para</p><script>var x = 1;</script></article></body></html>';
     final (t, b) = extractArticle(page);
     expect(t, 'Big story');
-    expect(b, 'The minister said the plan would go ahead next week, officials confirmed.');
+    expect(b, '$para\n\n$para\n\n$para');
     expect(() => extractArticle('<html><body><p>tiny</p></body></html>'), throwsA(isA<ArticleFetchException>()));
+    // a list or home page with little article text
+    expect(
+        () => extractArticle('<html><body><p>$para</p></body></html>'),
+        throwsA(isA<ArticleFetchException>().having((e) => e.message, 'message', contains('very little'))));
+  });
+
+  test('link errors are explained in plain words', () async {
+    expect(fetchFailureMessage(TimeoutException('t')), contains('too long'));
+    expect(fetchFailureMessage(Exception('XMLHttpRequest error'), onWeb: true), webLinkLimitation);
+    expect(fetchFailureMessage(Exception('Failed host lookup: x'), onWeb: false), contains('Could not find'));
+    expect(statusMessage(403), contains('blocks automatic reading'));
+    expect(statusMessage(404), contains('not found'));
+    Future<String> messageFor(MockClient c) async {
+      try {
+        await fetchArticle('example.com/story', client: c);
+      } on ArticleFetchException catch (e) {
+        return e.message;
+      }
+      throw StateError('expected an error');
+    }
+
+    expect(await messageFor(MockClient((_) async => http.Response('', 403))), contains('blocks'));
+    expect(await messageFor(MockClient((_) async => throw http.ClientException('Failed host lookup: example.com'))),
+        contains('Could not find'));
+    Uri? seen;
+    await messageFor(MockClient((r) async {
+      seen = r.url;
+      return http.Response('<p>tiny</p>', 200);
+    }));
+    expect(seen.toString(), 'https://example.com/story');
   });
 
   test('report contains verdict, checks and disclaimer', () {
