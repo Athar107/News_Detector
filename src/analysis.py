@@ -148,13 +148,27 @@ def fetch_article(url: str, timeout: float = 12.0) -> tuple[str, str]:
         url = "https://" + url
     try:
         resp = requests.get(url, timeout=timeout, headers={
-            "User-Agent": "Mozilla/5.0 (compatible; FakeNewsDetector/1.0)",
+            # a standard browser identification; many news sites refuse unknown clients
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                          "Chrome/124.0 Safari/537.36 FakeNewsDetector/1.3",
             "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "en",
         })
+    except requests.Timeout as e:
+        raise ArticleFetchError("The website took too long to answer. Try again, or paste the text.") from e
+    except requests.ConnectionError as e:
+        raise ArticleFetchError("Could not connect to that website. Check the address and your internet "
+                                "connection, or paste the text.") from e
     except requests.RequestException as e:
         raise ArticleFetchError(f"Could not open the link ({e.__class__.__name__}).") from e
+    if resp.status_code in (401, 403, 429):
+        raise ArticleFetchError(f"This website blocks automatic reading (error {resp.status_code}). Open the "
+                                "article in your browser, copy the text and paste it in the Paste article tab.")
+    if resp.status_code in (404, 410):
+        raise ArticleFetchError(f"That page was not found (error {resp.status_code}). Check the address.")
     if resp.status_code >= 400:
-        raise ArticleFetchError(f"The site answered with error {resp.status_code}.")
+        raise ArticleFetchError(f"The website answered with error {resp.status_code}. Try again later, "
+                                "or paste the text.")
     if "html" not in resp.headers.get("Content-Type", "html"):
         raise ArticleFetchError("The link is not a web page.")
     return extract_article(resp.text)
@@ -179,6 +193,9 @@ def extract_article(html_text: str) -> tuple[str, str]:
     body = "\n\n".join(p for p in paragraphs if len(p) >= 40)
     if not body:
         raise ArticleFetchError("No article text was found on that page. Copy and paste the text instead.")
+    if len(body.split()) < 60:
+        raise ArticleFetchError("That page has very little article text. It may be a home page or a list of "
+                                "stories: open a single article and check its link, or paste the text.")
     return title, body
 
 

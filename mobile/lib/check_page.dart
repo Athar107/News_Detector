@@ -1,4 +1,5 @@
 // ignore_for_file: deprecated_member_use
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -335,8 +336,10 @@ class CheckPageState extends State<CheckPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
                     child: Text(
-                      'The page is downloaded and its headline and text are analyzed on your phone. '
-                      'Some sites block this; if so, paste the text instead.',
+                      kIsWeb
+                          ? webLinkLimitation
+                          : 'The page is downloaded and its headline and text are analyzed on your phone. '
+                              'Use the link of a single article. Some sites block this; if so, paste the text instead.',
                       style: theme.textTheme.bodySmall?.copyWith(color: pal.muted),
                     ),
                   ),
