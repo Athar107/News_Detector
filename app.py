@@ -10,13 +10,15 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src import config  # noqa: E402
 from src.analysis import (  # noqa: E402
-    ArticleFetchError, build_report, fetch_article, format_percent, word_highlights, writing_signals,
+    ArticleFetchError, build_report, fetch_article, format_percent, predict_many, reliability,
+    sentence_effects, split_sentences, word_highlights, writing_signals,
 )
 from src.calibrate import load_calibration  # noqa: E402
 from src.predict import explain, load_model, predict_news  # noqa: E402
@@ -100,6 +102,17 @@ CSS = """
 .empty {color: #94a3b8; font-size: .9rem; padding: 6px 0;}
 .disclaimer {font-size: .82rem; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0;
              border-radius: 12px; padding: 12px 14px; margin-top: 10px;}
+.rel {border-radius: 16px; padding: 14px 18px; margin-bottom: 14px; border: 1px solid;}
+.rel.good {background: #f0f9ff; border-color: #bae6fd;} .rel.caution {background: #fffbeb; border-color: #fde68a;}
+.rel.unsupported {background: #f1f5f9; border-color: #cbd5e1;}
+.rel b {font-size: .95rem; color: #0f172a;} .rel ul {margin: 6px 0 0 0; padding-left: 18px;}
+.rel li {font-size: .86rem; color: #475569; margin: 2px 0;}
+.na-card {background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 16px; padding: 20px 22px; margin-bottom: 14px;}
+.na-card .v-title {color: #334155;}
+.pill.na {background: #e2e8f0; color: #475569;}
+.whatif {border-radius: 12px; padding: 12px 16px; margin-top: 8px; font-size: .95rem; border: 1px solid #e2e8f0;}
+.whatif.fake {background: #fef2f2;} .whatif.real {background: #f0fdf4;}
+.hint {color: #64748b; font-size: .86rem; margin: -4px 0 8px 0;}
 @media (max-width: 760px) {.topbar {flex-direction: column; align-items: flex-start;} .badges {justify-content: flex-start;}}
 </style>
 """
@@ -133,7 +146,9 @@ def run_check(title: str, body: str, source_url: str = ""):
         "signals": writing_signals(title, body),
         "explanation": explain(model, title, body),
         "highlights": word_highlights(model, title, body),
+        "id": datetime.now().strftime("%H%M%S%f"),
     }
+    check["reliability"] = reliability(model, title, body, result, check["signals"])
     st.session_state.error = None
     st.session_state.current = check
     st.session_state.history = ([check] + [h for h in st.session_state.history
@@ -141,6 +156,10 @@ def run_check(title: str, body: str, source_url: str = ""):
 
 
 def verdict_html(check) -> str:
+    if check["reliability"]["level"] == "unsupported":
+        return ('<div class="na-card"><p class="v-title">🌐 No verdict for this text</p>'
+                '<p class="v-sub">The model only understands English news, so it does not guess here. '
+                'Paste an English version of the article to check it.</p></div>')
     r = check["result"]
     fake = r["label_name"] == "FAKE"
     meter = conf = ""
@@ -162,6 +181,16 @@ def verdict_html(check) -> str:
             f'<p class="v-title">{"⚠️ Looks like FAKE news" if fake else "✅ Looks like REAL news"}</p>'
             f'<p class="v-sub">The writing resembles {"fake" if fake else "real"} news articles. '
             f'This is a pattern check, not a fact-check.</p>{meter}{conf}{words}</div>')
+
+
+def reliability_html(rel) -> str:
+    icon = {"good": "🟢", "caution": "🟡", "unsupported": "⚪"}[rel["level"]]
+    items = "".join(f"<li>{esc(r)}</li>" for r in rel["reasons"])
+    return f'<div class="rel {rel["level"]}"><b>{icon} {esc(rel["title"])}</b><ul>{items}</ul></div>'
+
+
+def verdict_word(check) -> str:
+    return "N/A" if check["reliability"]["level"] == "unsupported" else check["result"]["label_name"]
 
 
 def signals_html(signals) -> str:
@@ -209,7 +238,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-left, right = st.columns([1.35, 1], gap="large")
+tab_one, tab_many = st.tabs(["🔍  Check an article", "📄  Check many at once"])
+
+with tab_one:
+    left, right = st.columns([1.35, 1], gap="large")
 
 with left:
     tab_text, tab_link = st.tabs(["✍️  Paste article", "🔗  Check a link"])
@@ -224,7 +256,7 @@ with left:
         st.text_area("Article text", key="body", height=230, placeholder="Paste the full article here…")
         n_words = len((st.session_state.title + " " + st.session_state.body).split())
         c1, c2 = st.columns([1, 1])
-        c1.caption(f"{n_words} words · full articles give the most reliable results")
+        c1.caption(f"{n_words} words · full English articles give the most reliable results")
         if c2.button("🔍  Analyze article", type="primary", use_container_width=True):
             run_check(st.session_state.title, st.session_state.body, st.session_state.url)
     with tab_link:
@@ -249,7 +281,8 @@ with left:
         st.warning(st.session_state.error)
 
     check = st.session_state.current
-    if check and check["highlights"]:
+    supported = check is not None and check["reliability"]["level"] != "unsupported"
+    if supported and check["highlights"]:
         st.markdown(
             '<div class="card"><h3>Article with highlights</h3><div class="legend">'
             '<span class="lf">pushes toward FAKE</span><span class="lr">pushes toward REAL</span></div>'
@@ -257,17 +290,66 @@ with left:
             unsafe_allow_html=True,
         )
 
+    if supported:
+        sentences = split_sentences(check["body"])
+        if len(sentences) >= 2:
+            with st.container(border=True):
+                st.markdown("**🧪 Sentence breakdown: what if?**")
+                st.markdown('<p class="hint">How much each sentence pushes the result. Untick sentences '
+                            'to see what the verdict would be without them.</p>', unsafe_allow_html=True)
+                effects = sentence_effects(model, check["title"], sentences)
+                peak = max((abs(e) for e in effects), default=0) or 1
+                table = pd.DataFrame({
+                    "Keep": True,
+                    "Leans": ["⚪ neutral" if abs(e) / peak < 0.1 else ("🔴 FAKE" if e > 0 else "🟢 REAL")
+                              for e in effects],
+                    "Strength": [round(100 * abs(e) / peak) for e in effects],
+                    "Sentence": sentences,
+                })
+                edited = st.data_editor(
+                    table, key=f"whatif_{check['id']}", hide_index=True, use_container_width=True,
+                    disabled=["Leans", "Strength", "Sentence"],
+                    column_config={
+                        "Keep": st.column_config.CheckboxColumn("Keep", width="small"),
+                        "Leans": st.column_config.TextColumn("Leans", width="small"),
+                        "Strength": st.column_config.ProgressColumn("Strength", min_value=0, max_value=100,
+                                                                    format="%d", width="small"),
+                        "Sentence": st.column_config.TextColumn("Sentence", width="large"),
+                    },
+                )
+                kept = [s for s, k in zip(sentences, edited["Keep"]) if k]
+                if len(kept) < len(sentences):
+                    _, cal = get_model()
+                    if not kept and not check["title"].strip():
+                        st.info("Keep at least one sentence to see a result.")
+                    else:
+                        new = predict_news(check["title"], " ".join(kept), model, cal)
+                        old = check["result"]
+                        fake = new["label_name"] == "FAKE"
+                        conf = ""
+                        if new["is_probability"]:
+                            p = new["fake_probability"]
+                            conf = f" · confidence <b>{format_percent(p if fake else 1 - p)}</b>"
+                        change = ("same verdict as before" if new["label_name"] == old["label_name"]
+                                  else f"changed from {old['label_name']}")
+                        st.markdown(
+                            f'<div class="whatif {"fake" if fake else "real"}">Without the '
+                            f'{len(sentences) - len(kept)} unticked sentence(s): '
+                            f'<b>{"Looks like FAKE" if fake else "Looks like REAL"}</b>{conf} ({change})</div>',
+                            unsafe_allow_html=True,
+                        )
+
 with right:
     check = st.session_state.current
     if check:
         st.markdown(verdict_html(check), unsafe_allow_html=True)
-        if check["result"]["warnings"]:
-            st.info(check["result"]["warnings"][0])
-        st.markdown(signals_html(check["signals"]), unsafe_allow_html=True)
+        st.markdown(reliability_html(check["reliability"]), unsafe_allow_html=True)
+        if check["reliability"]["level"] != "unsupported":
+            st.markdown(signals_html(check["signals"]), unsafe_allow_html=True)
         st.download_button(
             "⬇️  Download report", use_container_width=True,
             data=build_report(check["title"], check["body"], check["result"], check["signals"],
-                              check["explanation"], check["url"]),
+                              check["explanation"], check["url"], check["reliability"]),
             file_name=f"news-check-{datetime.now().strftime('%Y%m%d-%H%M')}.txt", mime="text/plain",
         )
     else:
@@ -275,13 +357,14 @@ with right:
             '<div class="card"><h3>How to use</h3><div style="color:#475569;font-size:.92rem;line-height:1.7">'
             "1. Paste a headline and article, or a link to it.<br>"
             "2. Click <b>Analyze</b>.<br>"
-            "3. See the verdict, the words that drove it, and the writing checks.</div></div>",
+            "3. See the verdict, how far to trust it, the words that drove it, and a sentence-by-sentence "
+            "breakdown.</div></div>",
             unsafe_allow_html=True,
         )
 
     hist = st.session_state.history
     rows = "".join(
-        f'<div class="hist"><span class="pill {h["result"]["label_name"].lower()}">{h["result"]["label_name"]}</span>'
+        f'<div class="hist"><span class="pill {verdict_word(h).lower().replace("/", "")}">{verdict_word(h)}</span>'
         f'<span class="t">{esc(h["title"] or h["body"][:80] or "(untitled)")}</span>'
         f'<span class="m">{esc(h["time"].split(", ")[1])}</span></div>' for h in hist)
     st.markdown(f'<div class="card"><h3>Recent checks</h3>{rows or "<div class=empty>No checks yet.</div>"}</div>',
@@ -298,6 +381,118 @@ with right:
             st.session_state.history, st.session_state.current = [], None
             st.rerun()
 
+# ------------------------------------------------------------------ many articles at once
+SAMPLE_CSV = pd.DataFrame({
+    "title": [EXAMPLES["Wire-service style"][0], EXAMPLES["Clickbait style"][0],
+              "Port workers end strike after agreeing pay deal",
+              "Doctors HATE this one simple trick that cures diabetes overnight"],
+    "text": [EXAMPLES["Wire-service style"][1], EXAMPLES["Clickbait style"][1],
+             "Dock workers returned to work on Thursday after union leaders accepted a revised pay offer, "
+             "ending a nine-day strike that had disrupted shipping, the port authority said.",
+             "Big Pharma does not want you to know this! A miracle remedy cures diabetes in one night. "
+             "Share this before it gets banned!"],
+}).to_csv(index=False)
+TITLE_NAMES = ("title", "headline", "heading")
+TEXT_NAMES = ("text", "article", "content", "body", "news", "description")
+MAX_ROWS = 2000
+
+
+def guess_column(columns, names):
+    for c in columns:
+        if str(c).strip().lower() in names:
+            return c
+    return None
+
+
+with tab_many:
+    st.markdown('<p class="hint" style="margin-top:4px">Check a whole list of articles or headlines in one go. '
+                'Results can be filtered and downloaded as a spreadsheet.</p>', unsafe_allow_html=True)
+    source = st.radio("Input", ["Upload a CSV file", "Paste headlines"], horizontal=True,
+                      label_visibility="collapsed")
+    titles = texts = None
+    if source == "Upload a CSV file":
+        u1, u2 = st.columns([3, 1])
+        upload = u1.file_uploader("CSV file with a headline column and/or an article text column", type=["csv"])
+        u2.write("")
+        u2.download_button("⬇️  Sample CSV", SAMPLE_CSV, file_name="sample_news.csv", mime="text/csv",
+                           use_container_width=True)
+        if upload is not None:
+            try:
+                data = pd.read_csv(upload, dtype=str, keep_default_na=False)
+            except UnicodeDecodeError:
+                upload.seek(0)
+                data = pd.read_csv(upload, dtype=str, keep_default_na=False, encoding="latin-1")
+            except Exception as e:  # noqa: BLE001 - any parse error is shown to the user
+                data = None
+                st.error(f"Could not read that file as CSV: {e}")
+            if data is not None:
+                cols = list(data.columns)
+                none = "(none)"
+                g_title, g_text = guess_column(cols, TITLE_NAMES), guess_column(cols, TEXT_NAMES)
+                c1, c2 = st.columns(2)
+                tcol = c1.selectbox("Headline column", [none] + cols,
+                                    index=(cols.index(g_title) + 1) if g_title else 0)
+                xcol = c2.selectbox("Article text column", [none] + cols,
+                                    index=(cols.index(g_text) + 1) if g_text else 0)
+                if tcol == none and xcol == none:
+                    st.info("Choose at least one column to check.")
+                else:
+                    if len(data) > MAX_ROWS:
+                        st.caption(f"The file has {len(data):,} rows; the first {MAX_ROWS:,} are checked.")
+                        data = data.head(MAX_ROWS)
+                    titles = data[tcol].tolist() if tcol != none else [""] * len(data)
+                    texts = data[xcol].tolist() if xcol != none else [""] * len(data)
+    else:
+        pasted = st.text_area("Headlines, one per line", height=180,
+                              placeholder="Senate passes new budget bill\nSHOCKING: what they don't want you to know")
+        lines = [ln.strip() for ln in pasted.splitlines() if ln.strip()][:MAX_ROWS]
+        if lines:
+            titles, texts = lines, [""] * len(lines)
+            st.caption("Headlines alone are short, so results are marked *Caution*. Full articles work best.")
+
+    if titles is not None and st.button(f"▶️  Check {len(titles):,} item{'s' if len(titles) != 1 else ''}",
+                                        type="primary"):
+        _, cal = get_model()
+        with st.spinner("Checking…"):
+            res = predict_many(model, cal, titles, texts)
+        st.session_state.batch = pd.DataFrame({
+            "Headline": [t if t else (x[:90] + ("…" if len(x) > 90 else "")) for t, x in zip(titles, texts)],
+            "Verdict": [r["label_name"] or "N/A" for r in res],
+            "Confidence": ["—" if r["confidence"] is None else format_percent(r["confidence"]) for r in res],
+            "FAKE-likeness": [None if r["fake_probability"] is None else round(100 * r["fake_probability"])
+                              for r in res],
+            "Reliability": [r["reliability"] for r in res],
+            "Note": [r["note"] for r in res],
+        })
+
+    batch = st.session_state.get("batch")
+    if batch is not None:
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Checked", f"{len(batch):,}")
+        m2.metric("🔴 FAKE-like", f"{(batch['Verdict'] == 'FAKE').sum():,}")
+        m3.metric("🟢 REAL-like", f"{(batch['Verdict'] == 'REAL').sum():,}")
+        m4.metric("🟡 Use with caution", f"{(batch['Reliability'] != 'Good').sum():,}")
+        show = st.segmented_control("Show", ["All", "FAKE-like", "REAL-like", "Needs caution"], default="All",
+                                    label_visibility="collapsed")
+        view = batch
+        if show == "FAKE-like":
+            view = batch[batch["Verdict"] == "FAKE"]
+        elif show == "REAL-like":
+            view = batch[batch["Verdict"] == "REAL"]
+        elif show == "Needs caution":
+            view = batch[batch["Reliability"] != "Good"]
+        st.dataframe(
+            view, hide_index=True, use_container_width=True,
+            column_config={
+                "Headline": st.column_config.TextColumn(width="large"),
+                "FAKE-likeness": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%d%%"),
+                "Note": st.column_config.TextColumn(width="medium"),
+            },
+        )
+        st.download_button("⬇️  Download results (CSV)", batch.to_csv(index=False),
+                           file_name=f"news-check-results-{datetime.now().strftime('%Y%m%d-%H%M')}.csv",
+                           mime="text/csv")
+
 st.write("")
 with st.expander("About this tool"):
     st.markdown(
@@ -306,6 +501,13 @@ with st.expander("About this tool"):
 features. A machine-learning model trained on thousands of labelled news articles decides whether
 the writing is closer to real reporting or to fake news, and how confident it is. Highlighted words
 show what drove the decision.
+
+**Reliability check.** Every result says how far it can be trusted. Text that is not English gets
+no verdict, and short texts, unfamiliar topics, unsure results and opinion-style posts are marked
+*use with caution*.
+
+**Sentence breakdown.** Shows how much each sentence pushes the result, and lets you untick
+sentences to see how the verdict would change without them.
 
 **Writing checks** are simple rules: sensational phrases, ALL-CAPS words, exclamation marks, named
 sources, speaking directly to the reader, and length. They are shown alongside the verdict to help
