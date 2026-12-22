@@ -9,9 +9,15 @@ phone** and never uploaded.
 - **Check** tab: paste a headline and article (paste buttons included) or a **link**. Shows the verdict,
   calibrated confidence meter, words pointing to FAKE or REAL, six **writing checks**, and the article with
   the influential words **highlighted**. **Share report** sends a text summary to any app.
+- **Reliability check** with every result. Text that is not English (for example Roman Urdu) gets no
+  verdict. Short texts, unfamiliar topics, unsure results and opinion-style posts are marked *use with caution*.
+- **Sentence breakdown (what-if):** how much each sentence pushes the result. Untick sentences to see the
+  verdict without them.
+- **Many** mode: paste a list of headlines, see FAKE-like / REAL-like / caution counts, and tap any one
+  to open its full analysis.
 - **History** tab: every check is saved on the phone. Tap one to see it again, swipe to delete, or clear all.
 - **About** tab: how it works, privacy and limitations.
-- Light and dark mode follow the phone's setting.
+- Light and dark mode follow the phone's setting, and the app has its own icon (`assets/icon/`).
 
 The Dart code (`lib/classifier.dart`, `lib/analysis.dart`) is a port of the Python code. The tests in
 `test/` check that cleaning, scores, writing checks and highlights match Python exactly.

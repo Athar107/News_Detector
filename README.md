@@ -15,11 +15,11 @@ App features (web and mobile):
 - **Explanations:** the words pointing to FAKE and REAL, and the article with those words highlighted.
 - **Reliability check:** each result says how far to trust it. Text that is not English (for example
   Roman Urdu) gets no verdict. Short texts, unfamiliar topics, unsure results and opinion-style posts
-  are marked *use with caution*. (Web app.)
+  are marked *use with caution*. (Web and mobile.)
 - **Sentence breakdown, what-if:** how much each sentence pushes the result; untick sentences to see
-  how the verdict would change without them. (Web app.)
+  how the verdict would change without them. (Web and mobile.)
 - **Check many at once:** upload a CSV or paste headlines, then filter the results and download them
-  as a spreadsheet. (Web app.)
+  as a spreadsheet. (Web app; the mobile app checks a pasted list of headlines.)
 - **Writing checks:** six rule-based checks shown next to the verdict: sensational phrases, ALL-CAPS
   words, exclamation marks, named sources, addressing the reader, and length.
 - **Check a link:** the app downloads the page and extracts the headline and article text.

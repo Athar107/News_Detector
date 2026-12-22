@@ -70,7 +70,7 @@ void main() {
 
   testWidgets('checking a link reads the article and shows the result', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a link'));
+    await tester.tap(find.text('Link'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('url')), 'https://example.com/port-strike');
     await tapKey(tester, 'analyze_link');
@@ -80,7 +80,7 @@ void main() {
 
   testWidgets('a broken link shows the error', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a link'));
+    await tester.tap(find.text('Link'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('url')), 'https://example.com/broken');
     await tapKey(tester, 'analyze_link');
@@ -129,6 +129,67 @@ void main() {
     await tester.tap(find.text('Wire-service style'));
     await tester.pumpAndSettle();
     await tapKey(tester, 'analyze');
+    expect(find.text('Looks like REAL news'), findsOneWidget);
+  });
+
+  testWidgets('reliability card is shown with every result', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Wire-service style'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'analyze');
+    expect(find.byKey(const Key('reliability')), findsOneWidget);
+  });
+
+  testWidgets('Roman Urdu gets no verdict instead of a guess', (tester) async {
+    await pumpApp(tester);
+    await tester.enterText(find.byKey(const Key('headline')), 'Lahore mein shadeed barish');
+    await tester.enterText(
+        find.byKey(const Key('article')),
+        'Lahore mein kal raat se shadeed barish jari hai, kai ilaqon mein pani jama ho gaya hai. '
+        'Mehkama mosmiyat ke mutabiq barish ka silsila do din tak jari rahega.');
+    await tapKey(tester, 'analyze');
+    expect(find.text('No verdict for this text'), findsOneWidget);
+    expect(find.text('Looks like FAKE news'), findsNothing);
+    expect(find.text('Writing checks'), findsNothing);
+    expect(history.entries.first.noVerdict, isTrue);
+  });
+
+  testWidgets('unticking sentences shows the what-if result', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Clickbait style'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'analyze');
+    expect(find.text('Sentence breakdown: what if?'), findsOneWidget);
+    expect(find.byKey(const Key('whatif_result')), findsNothing);
+    await tapKey(tester, 'sentence_0');
+    expect(find.byKey(const Key('whatif_result')), findsOneWidget);
+    expect(find.textContaining('Without 1 sentence'), findsOneWidget);
+    await tester.ensureVisible(find.text('Reset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('whatif_result')), findsNothing);
+  });
+
+  testWidgets('many headlines: summary, rows, and tap to open one', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Many'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byKey(const Key('lines')),
+        'Senate passes stopgap bill to avert government shutdown\n\n'
+        'SHOCKING: Doctors HATE this one trick, share before it gets banned!\n'
+        'Lahore mein shadeed barish ka silsila jari, mehkama mosmiyat ne hidayat jari kar di');
+    await tapKey(tester, 'check_many');
+    expect(find.text('FAKE-like'), findsWidgets);
+    expect(find.text('N/A'), findsOneWidget);
+    expect(find.text('REAL'), findsOneWidget);
+    expect(find.text('FAKE'), findsOneWidget);
+    await tester.ensureVisible(find.text('Senate passes stopgap bill to avert government shutdown'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Senate passes stopgap bill to avert government shutdown'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('verdict')), findsOneWidget);
     expect(find.text('Looks like REAL news'), findsOneWidget);
   });
 }

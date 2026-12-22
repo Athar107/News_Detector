@@ -155,7 +155,19 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "WASHINGTON (Reuters) - The Senate passed the budget on Tuesday, lawmakers said."
+  ],
+  "effects": [
+   -1.279586254747969
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (14 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "",
@@ -289,7 +301,19 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "LONDON/PARIS (Reuters) – Ministers met to discuss trade, officials said on Monday."
+  ],
+  "effects": [
+   -2.5750380041747314
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (9 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Markets rally",
@@ -431,7 +455,21 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "NEW YORK (Reuters) - Stocks rose.",
+   "Reuters reported gains (Reuters) across sectors."
+  ],
+  "effects": [
+   -0.07618274321109333,
+   0.1139874813987844
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (9 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "BREAKING: You won’t believe this",
@@ -609,7 +647,21 @@
     "Images",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "They don't want you to know!",
+   "Featured image via Getty Images"
+  ],
+  "effects": [
+   -0.29300914387435584,
+   0.0
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (14 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Watch this video",
@@ -779,7 +831,19 @@
     "SomeUser99",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Shocking footage https://example.com/x and pic.twitter.com/AbC123 shared by @SomeUser99"
+  ],
+  "effects": [
+   -0.8917955011756173
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (9 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Photo story",
@@ -929,7 +993,22 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "A long day in the capital.",
+   "Photo by John Smith/Getty Images."
+  ],
+  "effects": [
+   -0.868382592000792,
+   0.0
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (9 words). Paste the full article for a more dependable result.",
+    "The model is unsure (confidence 59.7%)."
+   ]
+  }
  },
  {
   "title": "Café owners protest new tax",
@@ -1111,7 +1190,19 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Owners of cafés in München and São Paulo said naïve rules hurt them."
+  ],
+  "effects": [
+   -0.5417680135429219
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (19 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Ünïcödé ✓ 😀 emoji",
@@ -1209,7 +1300,22 @@
     "العربية",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Texte en français — «quotes» ¿?",
+   "中文 العربية"
+  ],
+  "effects": [
+   0.16916595633118003,
+   0.0
+  ],
+  "reliability": {
+   "level": "unsupported",
+   "reasons": [
+    "The text is not in English (non-Latin script).",
+    "The model only learned from English news, so any verdict would be a guess."
+   ]
+  }
  },
  {
   "title": "Headline only, no body",
@@ -1275,7 +1381,15 @@
     "body",
     -0.004015791799299062
    ]
-  ]
+  ],
+  "sentences": [],
+  "effects": [],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (4 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "",
@@ -1385,7 +1499,20 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Body only without any headline, discussing tariffs and exports."
+  ],
+  "effects": [
+   0.0022523862920040133
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (9 words). Paste the full article for a more dependable result.",
+    "The model is unsure (confidence 66.1%)."
+   ]
+  }
  },
  {
   "title": "Numbers 2017 and 3.5%",
@@ -1583,7 +1710,20 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "The rate rose 0.25 percentage points to 1.5% in Q3 2017, data_set_v2 showed."
+  ],
+  "effects": [
+   -0.3957190934867577
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (18 words). Paste the full article for a more dependable result.",
+    "The model is unsure (confidence 61.0%)."
+   ]
+  }
  },
  {
   "title": "ALL CAPS HEADLINE!!!",
@@ -1749,7 +1889,22 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "WAKE UP PEOPLE!!!",
+   "THE TRUTH IS OUT THERE AND THEY ARE HIDING IT."
+  ],
+  "effects": [
+   0.10941310312677288,
+   0.6507936611536149
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (17 words). Paste the full article for a more dependable result.",
+    "It reads like an opinion or social-media post. These are often marked FAKE even when the facts are true."
+   ]
+  }
  },
  {
   "title": "Tabs\tand\nnewlines",
@@ -1875,7 +2030,23 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Line one.",
+   "Line two\twith tab.",
+   "Multiple   spaces."
+  ],
+  "effects": [
+   0.11365021441641487,
+   -0.06974047705880548,
+   0.2036016690498586
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (12 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Quotes `backtick' and ʼmodifier",
@@ -2017,7 +2188,19 @@
     "?",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "It‘s the people’s choice, isn't it?"
+  ],
+  "effects": [
+   0.42116751209588044
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (14 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Visit www.example.org today",
@@ -2199,7 +2382,19 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "See example.com/path?query=1 for more, or email someone@example.com."
+  ],
+  "effects": [
+   0.03710203147868918
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (10 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Trump says",
@@ -2365,7 +2560,21 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "President Donald Trump said on Wednesday that the U.S.",
+   "would review its policy."
+  ],
+  "effects": [
+   -2.291733307570902,
+   1.2170753702757877
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (16 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Hillary emails leaked",
@@ -2531,7 +2740,21 @@
     ":",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Read more about the shocking scandal that the GOP is now investigating.",
+   "Watch:"
+  ],
+  "effects": [
+   2.1578359436025156,
+   0.29885844309557674
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (17 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "x",
@@ -2605,7 +2828,20 @@
     "d",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "a b c d"
+  ],
+  "effects": [
+   0.0
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (6 words). Paste the full article for a more dependable result.",
+    "The model is unsure (confidence 65.7%)."
+   ]
+  }
  },
  {
   "title": "Mixed (Reuters) mention mid-headline",
@@ -2763,7 +2999,19 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Analysts at Reuters-polled banks expected growth; REUTERS said nothing."
+  ],
+  "effects": [
+   -0.36154802880124176
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (12 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long Long ",
@@ -27117,7 +27365,20 @@
     "word",
     0.1734266084507727
    ]
-  ]
+  ],
+  "sentences": [
+   "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+  ],
+  "effects": [
+   0.34815936411903164
+  ],
+  "reliability": {
+   "level": "unsupported",
+   "reasons": [
+    "The text does not look like English (for example Roman Urdu or Spanish).",
+    "The model only learned from English news, so any verdict would be a guess."
+   ]
+  }
  },
  {
   "title": "BREAKING: Leaked video EXPOSES what the elites are hiding from you",
@@ -27507,7 +27768,28 @@
     "!",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "You won't believe what just got leaked!",
+   "This shocking video shows exactly what the mainstream media refuses to tell you.",
+   "Watch it before they take it down!",
+   "Wake up, people!",
+   "Read more!"
+  ],
+  "effects": [
+   0.05434244598370652,
+   0.2961073254977489,
+   -0.14662412265598146,
+   -0.023013366564664572,
+   0.7031593889033609
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (45 words). Paste the full article for a more dependable result.",
+    "It reads like an opinion or social-media post. These are often marked FAKE even when the facts are true."
+   ]
+  }
  },
  {
   "title": "Port workers end strike after agreeing pay deal",
@@ -27929,7 +28211,23 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "Dock workers returned to work on Thursday after union leaders accepted a revised pay offer, the port authority said.",
+   "The agreement raises wages by 6 percent, according to a statement.",
+   "“This is a fair outcome,” a union spokesperson told reporters."
+  ],
+  "effects": [
+   -0.855706653750359,
+   0.03420366868167446,
+   0.09744420407527343
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (49 words). Paste the full article for a more dependable result."
+   ]
+  }
  },
  {
   "title": "YOU WON’T BELIEVE THIS",
@@ -28143,6 +28441,2208 @@
     ".",
     0.0
    ]
-  ]
+  ],
+  "sentences": [
+   "THEY DON’T WANT YOU TO KNOW!!!",
+   "SHARE THIS NOW, YOUR FRIENDS NEED IT.",
+   "You, you, you."
+  ],
+  "effects": [
+   -0.04422907540699206,
+   0.18507707943659146,
+   -0.05960787258170064
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (23 words). Paste the full article for a more dependable result.",
+    "It reads like an opinion or social-media post. These are often marked FAKE even when the facts are true."
+   ]
+  }
+ },
+ {
+  "title": "Lahore mein shadeed barish",
+  "text": "Lahore mein kal raat se shadeed barish jari hai, kai ilaqon mein pani jama ho gaya hai. Mehkama mosmiyat ke mutabiq barish ka silsila do din tak jari rahega.",
+  "signals": [
+   {
+    "key": "sensational",
+    "warn": false,
+    "detail": "No typical clickbait phrases found."
+   },
+   {
+    "key": "caps",
+    "warn": false,
+    "detail": "0 words in capitals."
+   },
+   {
+    "key": "exclamation",
+    "warn": false,
+    "detail": "0 exclamation marks."
+   },
+   {
+    "key": "sources",
+    "warn": true,
+    "detail": "0 attributions (“said”, “according to”, …). Reliable reporting usually says who said what."
+   },
+   {
+    "key": "address",
+    "warn": false,
+    "detail": "“you/your” used 0 times."
+   },
+   {
+    "key": "length",
+    "warn": true,
+    "detail": "33 words. Short texts give less reliable results."
+   }
+  ],
+  "highlights": [
+   [
+    "Lahore",
+    -0.030687961538387837
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "mein",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "shadeed",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "barish",
+    0.0
+   ],
+   [
+    " . ",
+    0.0
+   ],
+   [
+    "Lahore",
+    -0.030687961538387837
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "mein",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "kal",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "raat",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "se",
+    0.04848768802719038
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "shadeed",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "barish",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "jari",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "hai",
+    0.0
+   ],
+   [
+    ", ",
+    0.0
+   ],
+   [
+    "kai",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "ilaqon",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "mein",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "pani",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "jama",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "ho",
+    -0.06589580122204794
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "gaya",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "hai",
+    0.0
+   ],
+   [
+    ". ",
+    0.0
+   ],
+   [
+    "Mehkama",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "mosmiyat",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "ke",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "mutabiq",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "barish",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "ka",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "silsila",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "do",
+    0.04694198362633342
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "din",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "tak",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "jari",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "rahega",
+    0.0
+   ],
+   [
+    ".",
+    0.0
+   ]
+  ],
+  "sentences": [
+   "Lahore mein kal raat se shadeed barish jari hai, kai ilaqon mein pani jama ho gaya hai.",
+   "Mehkama mosmiyat ke mutabiq barish ka silsila do din tak jari rahega."
+  ],
+  "effects": [
+   -0.060839546579339314,
+   0.04734431566090459
+  ],
+  "reliability": {
+   "level": "unsupported",
+   "reasons": [
+    "The text does not look like English (for example Roman Urdu or Spanish).",
+    "The model only learned from English news, so any verdict would be a guess."
+   ]
+  }
+ },
+ {
+  "title": "",
+  "text": "لاہور میں کل رات سے شدید بارش جاری ہے",
+  "signals": [
+   {
+    "key": "sensational",
+    "warn": false,
+    "detail": "No typical clickbait phrases found."
+   },
+   {
+    "key": "caps",
+    "warn": false,
+    "detail": "0 words in capitals."
+   },
+   {
+    "key": "exclamation",
+    "warn": false,
+    "detail": "0 exclamation marks."
+   },
+   {
+    "key": "sources",
+    "warn": true,
+    "detail": "0 attributions (“said”, “according to”, …). Reliable reporting usually says who said what."
+   },
+   {
+    "key": "address",
+    "warn": false,
+    "detail": "“you/your” used 0 times."
+   },
+   {
+    "key": "length",
+    "warn": true,
+    "detail": "9 words. Short texts give less reliable results."
+   }
+  ],
+  "highlights": [
+   [
+    "لاہور",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "میں",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "کل",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "رات",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "سے",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "شدید",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "بارش",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "جاری",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "ہے",
+    0.0
+   ]
+  ],
+  "sentences": [
+   "لاہور میں کل رات سے شدید بارش جاری ہے"
+  ],
+  "effects": [
+   0.0
+  ],
+  "reliability": {
+   "level": "unsupported",
+   "reasons": [
+    "The text is not in English (non-Latin script).",
+    "The model only learned from English news, so any verdict would be a guess."
+   ]
+  }
+ },
+ {
+  "title": "La economía crece",
+  "text": "La economía española creció un 0,8% en el tercer trimestre, según datos publicados este martes por el instituto de estadística nacional del país.",
+  "signals": [
+   {
+    "key": "sensational",
+    "warn": false,
+    "detail": "No typical clickbait phrases found."
+   },
+   {
+    "key": "caps",
+    "warn": false,
+    "detail": "0 words in capitals."
+   },
+   {
+    "key": "exclamation",
+    "warn": false,
+    "detail": "0 exclamation marks."
+   },
+   {
+    "key": "sources",
+    "warn": true,
+    "detail": "0 attributions (“said”, “according to”, …). Reliable reporting usually says who said what."
+   },
+   {
+    "key": "address",
+    "warn": false,
+    "detail": "“you/your” used 0 times."
+   },
+   {
+    "key": "length",
+    "warn": true,
+    "detail": "27 words. Short texts give less reliable results."
+   }
+  ],
+  "highlights": [
+   [
+    "La",
+    0.37749021528997206
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "economía",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "crece",
+    0.0
+   ],
+   [
+    " . ",
+    0.0
+   ],
+   [
+    "La",
+    0.37749021528997206
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "economía",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "española",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "creció",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "un",
+    0.19459969807789593
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "0",
+    0.0
+   ],
+   [
+    ",",
+    0.0
+   ],
+   [
+    "8",
+    0.0
+   ],
+   [
+    "% ",
+    0.0
+   ],
+   [
+    "en",
+    0.016697325427086167
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "el",
+    0.013288937014901888
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "tercer",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "trimestre",
+    0.0
+   ],
+   [
+    ", ",
+    0.0
+   ],
+   [
+    "según",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "datos",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "publicados",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "este",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "martes",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "por",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "el",
+    0.013288937014901888
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "instituto",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "de",
+    -0.010229286762936952
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "estadística",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "nacional",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "del",
+    -0.058011282184728806
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "país",
+    0.0
+   ],
+   [
+    ".",
+    0.0
+   ]
+  ],
+  "sentences": [
+   "La economía española creció un 0,8% en el tercer trimestre, según datos publicados este martes por el instituto de estadística nacional del país."
+  ],
+  "effects": [
+   -0.1858258863585911
+  ],
+  "reliability": {
+   "level": "unsupported",
+   "reasons": [
+    "The text does not look like English (for example Roman Urdu or Spanish).",
+    "The model only learned from English news, so any verdict would be a guess."
+   ]
+  }
+ },
+ {
+  "title": "This heatwave is a disaster and nobody is listening!",
+  "text": "You need to understand how bad this is. Temperatures hit 50 degrees in Jacobabad again and people are dying in the streets. The government keeps ignoring us! Share this so people wake up to what is happening to our country.",
+  "signals": [
+   {
+    "key": "sensational",
+    "warn": true,
+    "detail": "Found: “share this”, “wake up”"
+   },
+   {
+    "key": "caps",
+    "warn": false,
+    "detail": "0 words in capitals."
+   },
+   {
+    "key": "exclamation",
+    "warn": false,
+    "detail": "2 exclamation marks."
+   },
+   {
+    "key": "sources",
+    "warn": true,
+    "detail": "0 attributions (“said”, “according to”, …). Reliable reporting usually says who said what."
+   },
+   {
+    "key": "address",
+    "warn": false,
+    "detail": "“you/your” used 1 time."
+   },
+   {
+    "key": "length",
+    "warn": true,
+    "detail": "49 words. Short texts give less reliable results."
+   }
+  ],
+  "highlights": [
+   [
+    "This",
+    0.18659920923990042
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "heatwave",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "is",
+    0.13606527329960566
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "a",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "disaster",
+    0.04808497918069851
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "and",
+    0.011400456235755191
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "nobody",
+    -0.0030309720548807265
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "is",
+    0.13443839156936793
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "listening",
+    -0.002704575267364506
+   ],
+   [
+    "! . ",
+    0.0
+   ],
+   [
+    "You",
+    0.08352045690245015
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "need",
+    -0.02464775867881905
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "to",
+    -0.005652824631358444
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "understand",
+    -0.022232526398057922
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "how",
+    0.04611146480781727
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "bad",
+    0.04881467173996682
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "this",
+    0.21116819740563736
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "is",
+    0.1606342614653426
+   ],
+   [
+    ". ",
+    0.0
+   ],
+   [
+    "Temperatures",
+    0.020686356250681263
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "hit",
+    -0.0014133484792052534
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "50",
+    0.006402947094073387
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "degrees",
+    0.012596657782490668
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "Jacobabad",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "again",
+    0.040022947634786296
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "and",
+    0.011769809795039495
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "people",
+    -0.04677826736296999
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "are",
+    0.0397932217074539
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "dying",
+    0.02570730908452977
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    -0.005059341828663211
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "the",
+    -0.002343147187867537
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "streets",
+    -0.0028251347753844684
+   ],
+   [
+    ". ",
+    0.0
+   ],
+   [
+    "The",
+    -0.024958383435114896
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "government",
+    -0.07302870577082496
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "keeps",
+    0.02543740519308618
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "ignoring",
+    0.04075708725924417
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "us",
+    0.14623452272870038
+   ],
+   [
+    "! ",
+    0.0
+   ],
+   [
+    "Share",
+    -0.025407084874717274
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "this",
+    0.1975882347045653
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "so",
+    0.051332054689493756
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "people",
+    -0.04657915843489465
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "wake",
+    0.02568781283464272
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "up",
+    0.06763750350669802
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "to",
+    -0.005035738845800464
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "what",
+    0.017294121543149958
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "is",
+    0.0979307326400273
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "happening",
+    -0.0192801432175637
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "to",
+    0.0061454932968234965
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "our",
+    0.08790377958456683
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "country",
+    -0.025449888655479567
+   ],
+   [
+    ".",
+    0.0
+   ]
+  ],
+  "sentences": [
+   "You need to understand how bad this is.",
+   "Temperatures hit 50 degrees in Jacobabad again and people are dying in the streets.",
+   "The government keeps ignoring us!",
+   "Share this so people wake up to what is happening to our country."
+  ],
+  "effects": [
+   0.15972354770107167,
+   -0.043778774043538915,
+   0.08932924611339299,
+   0.031240537900632637
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "It reads like an opinion or social-media post. These are often marked FAKE even when the facts are true."
+   ]
+  }
+ },
+ {
+  "title": "Gene editing lowers cholesterol in mice",
+  "text": "The CRISPR-Cas9 knockout of the PCSK9 gene in hepatocytes reduced LDL cholesterol in murine models, with off-target editing below detection thresholds in whole-genome sequencing of transfected cells and organoids.",
+  "signals": [
+   {
+    "key": "sensational",
+    "warn": false,
+    "detail": "No typical clickbait phrases found."
+   },
+   {
+    "key": "caps",
+    "warn": false,
+    "detail": "2 words in capitals (e.g. CRISPR, LDL)."
+   },
+   {
+    "key": "exclamation",
+    "warn": false,
+    "detail": "0 exclamation marks."
+   },
+   {
+    "key": "sources",
+    "warn": true,
+    "detail": "0 attributions (“said”, “according to”, …). Reliable reporting usually says who said what."
+   },
+   {
+    "key": "address",
+    "warn": false,
+    "detail": "“you/your” used 0 times."
+   },
+   {
+    "key": "length",
+    "warn": true,
+    "detail": "38 words. Short texts give less reliable results."
+   }
+  ],
+  "highlights": [
+   [
+    "Gene",
+    0.03186972135860571
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "editing",
+    -0.20345661614880595
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "lowers",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "cholesterol",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "mice",
+    0.0
+   ],
+   [
+    " . ",
+    0.0
+   ],
+   [
+    "The",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "CRISPR",
+    0.0
+   ],
+   [
+    "-",
+    0.0
+   ],
+   [
+    "Cas9",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "knockout",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "of",
+    -0.0015541446201799657
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "the",
+    -0.0015541446201799657
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "PCSK9",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "gene",
+    0.03186972135860571
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "hepatocytes",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "reduced",
+    -0.039450743448952386
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "LDL",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "cholesterol",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "murine",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "models",
+    -0.03298643923913332
+   ],
+   [
+    ", ",
+    0.0
+   ],
+   [
+    "with",
+    0.027524004907226562
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "off",
+    0.0191783518910135
+   ],
+   [
+    "-",
+    0.0
+   ],
+   [
+    "target",
+    -0.033595723603870684
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "editing",
+    -0.20345661614880595
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "below",
+    0.1428531989175278
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "detection",
+    -0.05420565271112466
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "thresholds",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "whole",
+    -0.0013163551425319504
+   ],
+   [
+    "-",
+    0.0
+   ],
+   [
+    "genome",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "sequencing",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "of",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "transfected",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "cells",
+    0.01112627478593972
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "and",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "organoids",
+    0.0
+   ],
+   [
+    ".",
+    0.0
+   ]
+  ],
+  "sentences": [
+   "The CRISPR-Cas9 knockout of the PCSK9 gene in hepatocytes reduced LDL cholesterol in murine models, with off-target editing below detection thresholds in whole-genome sequencing of transfected cells and organoids."
+  ],
+  "effects": [
+   0.10066014379984159
+  ],
+  "reliability": {
+   "level": "caution",
+   "reasons": [
+    "Short text (36 words). Paste the full article for a more dependable result.",
+    "Many words are new to the model (only 36% were seen in training), so the topic may be outside what it learned.",
+    "The model is unsure (confidence 60.2%)."
+   ]
+  }
+ },
+ {
+  "title": "Central bank holds rates steady as inflation cools",
+  "text": "The central bank left its benchmark interest rate unchanged on Wednesday, saying inflation had eased for a third straight month while hiring remained solid. Policymakers voted 9-1 to keep the rate in its current range, the bank said in a statement after a two-day meeting. Officials said they would watch incoming data on wages and consumer spending before deciding whether further changes were needed later in the year.",
+  "signals": [
+   {
+    "key": "sensational",
+    "warn": false,
+    "detail": "No typical clickbait phrases found."
+   },
+   {
+    "key": "caps",
+    "warn": false,
+    "detail": "0 words in capitals."
+   },
+   {
+    "key": "exclamation",
+    "warn": false,
+    "detail": "0 exclamation marks."
+   },
+   {
+    "key": "sources",
+    "warn": false,
+    "detail": "4 attributions (“said”, “according to”, …)."
+   },
+   {
+    "key": "address",
+    "warn": false,
+    "detail": "“you/your” used 0 times."
+   },
+   {
+    "key": "length",
+    "warn": true,
+    "detail": "78 words. Short texts give less reliable results."
+   }
+  ],
+  "highlights": [
+   [
+    "Central",
+    -0.104186894552327
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "bank",
+    -0.11625486155475599
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "holds",
+    0.005478566607659552
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "rates",
+    -0.02359532295788152
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "steady",
+    -0.008834934808377028
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "as",
+    0.009968674549393949
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "inflation",
+    -0.0292890386932733
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "cools",
+    0.0
+   ],
+   [
+    " . ",
+    0.0
+   ],
+   [
+    "The",
+    -0.013695377833973656
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "central",
+    -0.11788227238630065
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "bank",
+    -0.11625486155475599
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "left",
+    0.009089247364643907
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "its",
+    -0.0739367970143734
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "benchmark",
+    -0.01397540921391468
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "interest",
+    -0.031827198970059686
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "rate",
+    -0.019693359289478168
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "unchanged",
+    0.007160989524060402
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "on",
+    -0.08975709191187053
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "Wednesday",
+    -0.20805166243637774
+   ],
+   [
+    ", ",
+    0.0
+   ],
+   [
+    "saying",
+    -0.0755975312175442
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "inflation",
+    -0.0292890386932733
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "had",
+    -0.048036455356920305
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "eased",
+    -0.019767333545321272
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "for",
+    0.005416684854794166
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "a",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "third",
+    -0.026595049852154818
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "straight",
+    -0.017300543429137696
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "month",
+    -0.05495575426103535
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "while",
+    0.03661355447111647
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "hiring",
+    0.004492102701544316
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "remained",
+    -0.010174854300137644
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "solid",
+    -0.00210424473819835
+   ],
+   [
+    ". ",
+    0.0
+   ],
+   [
+    "Policymakers",
+    0.0013929896271456476
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "voted",
+    0.03440151726042492
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "9",
+    0.0
+   ],
+   [
+    "-",
+    0.0
+   ],
+   [
+    "1",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "to",
+    0.01630147180752667
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "keep",
+    0.043313628397151416
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "the",
+    0.007327857815542636
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "rate",
+    -0.022783568573966927
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    -0.020245488852837418
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "its",
+    -0.10771834768005926
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "current",
+    -0.0325452410414653
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "range",
+    -0.003611642729892448
+   ],
+   [
+    ", ",
+    0.0
+   ],
+   [
+    "the",
+    0.010804145098789786
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "bank",
+    -0.0939934799156325
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "said",
+    -0.32531202543723314
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    -0.09901194324642708
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "a",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "statement",
+    -0.06991564147086683
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "after",
+    -0.0019745391099997194
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "a",
+    0.0
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "two",
+    -0.02588262909977077
+   ],
+   [
+    "-",
+    0.0
+   ],
+   [
+    "day",
+    0.0029573239324588406
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "meeting",
+    -0.011747498634069825
+   ],
+   [
+    ". ",
+    0.0
+   ],
+   [
+    "Officials",
+    -0.011772883385016912
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "said",
+    -0.28819365902311633
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "they",
+    0.013011899877917798
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "would",
+    0.0005617998224417293
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "watch",
+    0.15358299132991798
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "incoming",
+    -0.0015969741925322644
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "data",
+    -0.07209826907290184
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "on",
+    -0.010700900679476811
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "wages",
+    0.018529070924199118
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "and",
+    0.014553938409199423
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "consumer",
+    -0.007028650452892294
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "spending",
+    -0.03524028551956217
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "before",
+    -0.0058781538615867756
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "deciding",
+    -0.03380476808853116
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "whether",
+    -0.05743895157600984
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "further",
+    0.00027607641157163386
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "changes",
+    -0.06516754865134151
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "were",
+    -0.02103912582239553
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "needed",
+    -0.042701159987641714
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "later",
+    -0.030448761228167504
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "in",
+    -0.008255976376672993
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "the",
+    0.01150113506443854
+   ],
+   [
+    " ",
+    0.0
+   ],
+   [
+    "year",
+    -0.02304064436753202
+   ],
+   [
+    ".",
+    0.0
+   ]
+  ],
+  "sentences": [
+   "The central bank left its benchmark interest rate unchanged on Wednesday, saying inflation had eased for a third straight month while hiring remained solid.",
+   "Policymakers voted 9-1 to keep the rate in its current range, the bank said in a statement after a two-day meeting.",
+   "Officials said they would watch incoming data on wages and consumer spending before deciding whether further changes were needed later in the year."
+  ],
+  "effects": [
+   -0.450717998536466,
+   -0.1456692074079171,
+   -0.13274826326562073
+  ],
+  "reliability": {
+   "level": "good",
+   "reasons": [
+    "English news-style text of good length, on familiar topics."
+   ]
+  }
  }
 ]

@@ -25,7 +25,7 @@ const examples = <String, (String, String)>{
   ),
 };
 
-enum InputMode { text, link }
+enum InputMode { text, link, many }
 
 /// Signature of the link reader, replaceable in tests.
 typedef ArticleFetcher = Future<(String, String)> Function(String url);
@@ -45,6 +45,8 @@ class _CheckPageState extends State<CheckPage> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _url = TextEditingController();
+  final _lines = TextEditingController();
+  List<BatchRow>? _batch;
   final _resultKey = GlobalKey();
   InputMode _mode = InputMode.text;
   Analysis? _analysis;
@@ -54,7 +56,7 @@ class _CheckPageState extends State<CheckPage> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_title, _body, _url]) {
+    for (final c in [_title, _body, _url, _lines]) {
       c.addListener(() => setState(() {}));
     }
   }
@@ -64,6 +66,7 @@ class _CheckPageState extends State<CheckPage> {
     _title.dispose();
     _body.dispose();
     _url.dispose();
+    _lines.dispose();
     super.dispose();
   }
 
@@ -81,6 +84,7 @@ class _CheckPageState extends State<CheckPage> {
       url: a.url,
       isFake: a.prediction.isFake,
       confidence: a.prediction.confidence,
+      noVerdict: a.reliability.noVerdict,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _resultKey.currentContext;
@@ -124,6 +128,22 @@ class _CheckPageState extends State<CheckPage> {
     }
   }
 
+  void _checkMany() {
+    FocusScope.of(context).unfocus();
+    final rows = checkMany(widget.model, _lines.text.split('\n').take(200).toList());
+    setState(() {
+      _batch = rows;
+      _error = rows.isEmpty ? 'Enter at least one headline, one per line.' : null;
+    });
+  }
+
+  void _openFromList(String headline) {
+    _title.text = headline;
+    _body.clear();
+    setState(() => _mode = InputMode.text);
+    _analyzeText();
+  }
+
   Future<void> _paste(TextEditingController c) async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (data?.text != null && data!.text!.isNotEmpty) c.text = data.text!;
@@ -153,9 +173,11 @@ class _CheckPageState extends State<CheckPage> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 SegmentedButton<InputMode>(
+                  showSelectedIcon: false,
                   segments: const [
-                    ButtonSegment(value: InputMode.text, icon: Icon(Icons.notes_rounded), label: Text('Paste article')),
-                    ButtonSegment(value: InputMode.link, icon: Icon(Icons.link_rounded), label: Text('Check a link')),
+                    ButtonSegment(value: InputMode.text, icon: Icon(Icons.notes_rounded), label: Text('Article')),
+                    ButtonSegment(value: InputMode.link, icon: Icon(Icons.link_rounded), label: Text('Link')),
+                    ButtonSegment(value: InputMode.many, icon: Icon(Icons.checklist_rounded), label: Text('Many')),
                   ],
                   selected: {_mode},
                   onSelectionChanged: (s) => setState(() {
@@ -237,6 +259,44 @@ class _CheckPageState extends State<CheckPage> {
                     label: 'Analyze article',
                     onPressed: _analyzeText,
                   ),
+                ] else if (_mode == InputMode.many) ...[
+                  TextField(
+                    key: const Key('lines'),
+                    controller: _lines,
+                    minLines: 6,
+                    maxLines: 12,
+                    decoration: InputDecoration(
+                      labelText: 'Headlines, one per line',
+                      hintText: 'Senate passes new budget bill\nSHOCKING: what they don\'t want you to know',
+                      alignLabelWithHint: true,
+                      suffixIcon: Padding(
+                        padding: const EdgeInsets.only(bottom: 100),
+                        child: IconButton(
+                          tooltip: 'Paste',
+                          icon: const Icon(Icons.content_paste_rounded),
+                          onPressed: () => _paste(_lines),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+                    child: Text(
+                      'Check a list of headlines in one go (up to 200). Tap a result to see its full analysis.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: pal.muted),
+                    ),
+                  ),
+                  _PrimaryButton(
+                    key: const Key('check_many'),
+                    icon: Icons.playlist_add_check_rounded,
+                    label: 'Check all',
+                    onPressed: _checkMany,
+                  ),
+                  if (_batch != null && _batch!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: BatchResults(rows: _batch!, onOpen: _openFromList),
+                    ),
                 ] else ...[
                   TextField(
                     key: const Key('url'),
@@ -278,7 +338,7 @@ class _CheckPageState extends State<CheckPage> {
                   ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
-                  child: _analysis == null
+                  child: _analysis == null || _mode == InputMode.many
                       ? const SizedBox.shrink()
                       : Padding(
                           key: _resultKey,
@@ -376,9 +436,106 @@ class _Header extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           badge(Icons.lock_outline_rounded, 'Private, on-device'),
           badge(Icons.lightbulb_outline_rounded, 'Explains results'),
-          badge(Icons.link_rounded, 'Text or link'),
+          badge(Icons.checklist_rounded, 'Text, link or list'),
         ]),
       ]),
+    );
+  }
+}
+
+
+class BatchResults extends StatelessWidget {
+  const BatchResults({super.key, required this.rows, required this.onOpen});
+
+  final List<BatchRow> rows;
+  final void Function(String headline) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Palette.of(context);
+    final judged = rows.where((r) => r.prediction != null && !(r.reliability?.noVerdict ?? true));
+    final fake = judged.where((r) => r.prediction!.isFake).length;
+    final real = judged.length - fake;
+    final caution = rows.where((r) => r.reliability?.level != ReliabilityLevel.good).length;
+    Widget stat(String label, int n, Color c) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(children: [
+              Text('$n', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: c)),
+              Text(label, style: TextStyle(fontSize: 12, color: pal.muted)),
+            ]),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        stat('FAKE-like', fake, pal.fake),
+        const SizedBox(width: 8),
+        stat('REAL-like', real, pal.real),
+        const SizedBox(width: 8),
+        stat('Caution', caution, pal.warn),
+      ]),
+      const SizedBox(height: 10),
+      for (final r in rows) _tile(context, r),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text('Headlines alone are short, so most are marked caution. Full articles work best.',
+            style: TextStyle(color: pal.muted, fontSize: 12)),
+      ),
+    ]);
+  }
+
+  Widget _tile(BuildContext context, BatchRow r) {
+    final pal = Palette.of(context);
+    final noVerdict = r.prediction == null || (r.reliability?.noVerdict ?? true);
+    final fake = !noVerdict && r.prediction!.isFake;
+    final color = noVerdict ? pal.muted : (fake ? pal.fake : pal.real);
+    final label = noVerdict ? 'N/A' : (fake ? 'FAKE' : 'REAL');
+    final sub = noVerdict
+        ? (r.reliability?.reasons.first ?? 'No text.')
+        : 'Confidence ${formatPercent(r.prediction!.confidence)}'
+            '${r.reliability!.level == ReliabilityLevel.caution ? ' \u00b7 use with caution' : ''}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14), side: BorderSide(color: pal.cardBorder)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onOpen(r.text),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            child: Row(children: [
+              Container(
+                width: 50,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: color)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(r.text, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: pal.muted, fontSize: 12)),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, color: pal.muted),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -35,6 +35,48 @@ void main() {
     }
   });
 
+  test('reliability check matches Python', () {
+    var checked = 0;
+    for (final c in cases.where((c) => c.containsKey('reliability'))) {
+      final title = c['title'] as String, text = c['text'] as String;
+      final got = assessReliability(model, title, text, model.predict(title, text));
+      final want = c['reliability'] as Map<String, dynamic>;
+      expect(got.level.name, want['level'], reason: title);
+      expect(got.reasons, (want['reasons'] as List).cast<String>(), reason: title);
+      checked++;
+    }
+    expect(checked, greaterThan(20));
+    expect(cases.map((c) => (c['reliability'] as Map?)?['level']).toSet(),
+        containsAll(['good', 'caution', 'unsupported']));
+  });
+
+  test('sentence split and effects match Python', () {
+    for (final c in cases) {
+      final title = c['title'] as String, text = c['text'] as String;
+      final sents = splitSentences(text);
+      expect(sents, (c['sentences'] as List).cast<String>(), reason: title);
+      final got = sentenceEffects(model, title, sents);
+      final want = (c['effects'] as List).map((e) => (e as num).toDouble()).toList();
+      expect(got.length, want.length);
+      for (var i = 0; i < got.length; i++) {
+        expect(got[i], closeTo(want[i], 1e-4), reason: '${sents[i]} in $title');
+      }
+    }
+  });
+
+  test('checking many headlines skips blank lines and flags other languages', () {
+    final rows = checkMany(model, [
+      'Senate passes stopgap bill to avert government shutdown',
+      '   ',
+      'SHOCKING: Doctors HATE this one trick, share before it gets banned!',
+      'Lahore mein shadeed barish ka silsila jari, mehkama mosmiyat ne hidayat jari kar di',
+    ]);
+    expect(rows, hasLength(3));
+    expect(rows[0].prediction!.isFake, isFalse);
+    expect(rows[1].prediction!.isFake, isTrue);
+    expect(rows[2].reliability!.noVerdict, isTrue);
+  });
+
   test('article extraction finds headline and paragraphs, skips menus', () {
     const page = '<html><head><meta property="og:title" content="Big story"></head><body>'
         '<nav><p>Menu link that is long enough to count as a paragraph</p></nav><article>'

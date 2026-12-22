@@ -12,6 +12,7 @@ class HistoryEntry {
     required this.url,
     required this.isFake,
     required this.confidence,
+    this.noVerdict = false,
   });
 
   final String id;
@@ -21,6 +22,9 @@ class HistoryEntry {
   final String url;
   final bool isFake;
   final double confidence;
+
+  /// True when the text was not English, so no verdict was given.
+  final bool noVerdict;
 
   String get displayTitle {
     if (title.trim().isNotEmpty) return title.trim();
@@ -36,6 +40,7 @@ class HistoryEntry {
         'url': url,
         'isFake': isFake,
         'confidence': confidence,
+        'noVerdict': noVerdict,
       };
 
   factory HistoryEntry.fromJson(Map<String, dynamic> j) => HistoryEntry(
@@ -46,6 +51,7 @@ class HistoryEntry {
         url: (j['url'] as String?) ?? '',
         isFake: j['isFake'] as bool,
         confidence: (j['confidence'] as num).toDouble(),
+        noVerdict: (j['noVerdict'] as bool?) ?? false,
       );
 }
 
@@ -83,6 +89,7 @@ class HistoryStore extends ChangeNotifier {
     required String url,
     required bool isFake,
     required double confidence,
+    bool noVerdict = false,
   }) async {
     _entries.removeWhere((e) => e.title == title && e.body.startsWith(body.substring(0, body.length.clamp(0, 200))));
     _entries.insert(
@@ -95,6 +102,7 @@ class HistoryStore extends ChangeNotifier {
         url: url,
         isFake: isFake,
         confidence: confidence,
+        noVerdict: noVerdict,
       ),
     );
     if (_entries.length > maxEntries) _entries.removeRange(maxEntries, _entries.length);

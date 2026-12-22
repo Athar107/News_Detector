@@ -1,5 +1,6 @@
 // Features around the model: writing checks, word highlights, reading an
-// article from a link, and a shareable report.
+// article from a link, a shareable report, a reliability check, a
+// sentence-by-sentence breakdown, and checking many headlines at once.
 // Mirrors src/analysis.py; test/analysis_test.dart checks they agree.
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
@@ -194,6 +195,130 @@ String formatPercent(double p) {
   return '${(p * 100).toStringAsFixed(1)}%';
 }
 
+// ------------------------------------------------------------------ reliability
+// Same rules and thresholds as src/analysis.py (set on the test split).
+const minStopwordShare = 0.15;
+const minFamiliarShare = 0.40;
+const shortTextWords = 50;
+const unsureConfidence = 0.75;
+final _latinWord = RegExp(r"[A-Za-z']+");
+final _letter = RegExp(r'\p{L}', unicode: true);
+final _digits = RegExp(r'^\p{Nd}+$', unicode: true);
+final _modelToken = RegExp(r'[\p{L}\p{N}_]{2,}', unicode: true);
+
+enum ReliabilityLevel { good, caution, unsupported }
+
+class Reliability {
+  const Reliability(this.level, this.title, this.reasons);
+  final ReliabilityLevel level;
+  final String title;
+  final List<String> reasons;
+  bool get noVerdict => level == ReliabilityLevel.unsupported;
+}
+
+String _stripQuotes(String w) => w.replaceAll(RegExp(r"^'+|'+$"), '');
+
+/// (is it English?, reason). The model only learned English news.
+(bool, String) languageOk(FakeNewsClassifier model, String title, String text) {
+  final full = TextCleaner.combine(title, text);
+  final letters = _letter.allMatches(full).map((m) => m[0]!).toList();
+  if (letters.isNotEmpty &&
+      letters.where((c) => c.codeUnits.any((u) => u > 127)).length / letters.length > 0.3) {
+    return (false, 'The text is not in English (non-Latin script).');
+  }
+  final words = _latinWord.allMatches(full).map((m) => _stripQuotes(m[0]!.toLowerCase())).toList();
+  final share = words.where(model.stopWords.contains).length / (words.isEmpty ? 1 : words.length);
+  if ((words.length >= 25 && share < minStopwordShare) || (words.length >= 12 && words.length < 25 && share < 0.06)) {
+    return (false, 'The text does not look like English (for example Roman Urdu or Spanish).');
+  }
+  return (true, '');
+}
+
+/// Share of the content words the model saw in training, and how many were counted.
+(double, int) familiarShare(FakeNewsClassifier model, String title, String text) {
+  final cleaned = TextCleaner.clean(TextCleaner.combine(title, text)).toLowerCase();
+  final toks = _modelToken
+      .allMatches(cleaned)
+      .map((m) => m[0]!)
+      .where((t) => !model.stopWords.contains(t) && !_digits.hasMatch(t))
+      .toList();
+  if (toks.isEmpty) return (1.0, 0);
+  return (toks.where(model.knows).length / toks.length, toks.length);
+}
+
+Reliability assessReliability(FakeNewsClassifier model, String title, String text, Prediction result,
+    [List<WritingSignal>? signals]) {
+  final (ok, why) = languageOk(model, title, text);
+  if (!ok) {
+    return Reliability(ReliabilityLevel.unsupported, "Can't judge this text",
+        [why, 'The model only learned from English news, so any verdict would be a guess.']);
+  }
+  final reasons = <String>[];
+  if (result.wordCount < shortTextWords) {
+    reasons.add('Short text (${result.wordCount} words). Paste the full article for a more dependable result.');
+  }
+  final (share, counted) = familiarShare(model, title, text);
+  if (counted >= 15 && share < minFamiliarShare) {
+    reasons.add('Many words are new to the model (only ${(share * 100).round()}% were seen in training), '
+        'so the topic may be outside what it learned.');
+  }
+  if (result.confidence < unsureConfidence) {
+    reasons.add('The model is unsure (confidence ${formatPercent(result.confidence)}).');
+  }
+  signals ??= writingSignals(title, text);
+  final words = _latinWord.allMatches(TextCleaner.combine(title, text)).map((m) => m[0]!.toLowerCase()).toList();
+  const firstPersonWords = {'i', 'we', 'us', 'our', 'my', 'me'};
+  final firstPerson = words.where(firstPersonWords.contains).length / (words.isEmpty ? 1 : words.length);
+  final flagged = {for (final s in signals) if (s.warn) s.key};
+  if (flagged.contains('address') || flagged.contains('exclamation') || (words.length >= 20 && firstPerson > 0.03)) {
+    reasons.add('It reads like an opinion or social-media post. These are often marked FAKE even when '
+        'the facts are true.');
+  }
+  if (reasons.isNotEmpty) return Reliability(ReliabilityLevel.caution, 'Use this result with caution', reasons);
+  return const Reliability(ReliabilityLevel.good, 'The model can read this text well',
+      ['English news-style text of good length, on familiar topics.']);
+}
+
+// ------------------------------------------------------------------ sentence breakdown
+final _sentenceSplit = RegExp('(?<=[.!?])["\u201d\')\\]]*\\s+|\n+');
+
+List<String> splitSentences(String text, {int maxSentences = 60}) => text
+    .split(_sentenceSplit)
+    .map((p) => p.trim())
+    .where((p) => p.isNotEmpty)
+    .take(maxSentences)
+    .toList();
+
+/// How much the article's score drops when each sentence is removed (positive = toward FAKE).
+List<double> sentenceEffects(FakeNewsClassifier model, String title, List<String> sentences) {
+  if (sentences.isEmpty) return const [];
+  final full = model.rawScore(title, sentences.join(' '));
+  return [
+    for (var i = 0; i < sentences.length; i++)
+      full - model.rawScore(title, [...sentences.take(i), ...sentences.skip(i + 1)].join(' ')),
+  ];
+}
+
+// ------------------------------------------------------------------ many headlines at once
+class BatchRow {
+  const BatchRow(this.text, this.prediction, this.reliability);
+  final String text;
+  final Prediction? prediction;
+  final Reliability? reliability;
+}
+
+List<BatchRow> checkMany(FakeNewsClassifier model, List<String> lines) => [
+      for (final line in lines.map((l) => l.trim()).where((l) => l.isNotEmpty))
+        () {
+          try {
+            final p = model.predict(line, '');
+            return BatchRow(line, p, assessReliability(model, line, '', p));
+          } on ArgumentError {
+            return BatchRow(line, null, null);
+          }
+        }(),
+    ];
+
 String buildReport({
   required String title,
   required String text,
@@ -202,6 +327,7 @@ String buildReport({
   required String disclaimer,
   String sourceUrl = '',
   DateTime? when,
+  Reliability? reliability,
 }) {
   final t = when ?? DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
@@ -212,8 +338,18 @@ String buildReport({
   b
     ..writeln('Headline: ${title.trim().isEmpty ? '(none)' : title.trim()}')
     ..writeln()
-    ..writeln('Verdict: ${result.isFake ? 'Looks like FAKE news' : 'Looks like REAL news'}')
-    ..writeln('Confidence: ${formatPercent(result.confidence)}');
+    ..writeln(reliability != null && reliability.noVerdict
+        ? 'Verdict: not given (${reliability.reasons.first})'
+        : 'Verdict: ${result.isFake ? 'Looks like FAKE news' : 'Looks like REAL news'}');
+  if (reliability != null) {
+    b.writeln('Reliability: ${reliability.title}');
+    for (final r in reliability.reasons) {
+      b.writeln('  - $r');
+    }
+  }
+  if (reliability == null || !reliability.noVerdict) {
+    b.writeln('Confidence: ${formatPercent(result.confidence)}');
+  }
   if (result.fakeWords.isNotEmpty) {
     b.writeln('Words pointing to FAKE: ${result.fakeWords.map((w) => w.word).join(', ')}');
   }
