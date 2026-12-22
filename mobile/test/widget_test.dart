@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:fake_news_detector/analysis.dart';
 import 'package:fake_news_detector/classifier.dart';
+import 'package:fake_news_detector/factcheck.dart';
 import 'package:fake_news_detector/history.dart';
 import 'package:fake_news_detector/main.dart';
+import 'package:fake_news_detector/settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   final model = FakeNewsClassifier.fromJsonString(File('assets/model.json').readAsStringSync());
   late HistoryStore history;
+  late SettingsStore settings;
+  void Function(String)? shareCallback;
+  var factChecks = <FactCheck>[];
+  FactCheckException? factCheckError;
+  String? lastQuery;
+
+  Future<List<FactCheck>> fakeFactCheck(String q) async {
+    lastQuery = q;
+    if (factCheckError != null) throw factCheckError!;
+    return factChecks;
+  }
 
   const portTitle = 'Port workers end strike after agreeing pay deal';
   const portBody = 'Dock workers returned to work on Thursday after union leaders accepted a revised pay '
@@ -24,9 +37,15 @@ void main() {
   }
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'intro_seen_v1': true});
     history = HistoryStore();
     await history.load();
+    settings = SettingsStore();
+    await settings.load();
+    shareCallback = null;
+    factChecks = [];
+    factCheckError = null;
+    lastQuery = null;
   });
 
   Future<void> pumpApp(WidgetTester tester, {Brightness brightness = Brightness.light}) async {
@@ -35,7 +54,14 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = brightness;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.pumpWidget(FakeNewsApp(classifier: Future.value(model), history: history, fetcher: fakeFetcher));
+    await tester.pumpWidget(FakeNewsApp(
+      classifier: Future.value(model),
+      history: history,
+      fetcher: fakeFetcher,
+      settings: settings,
+      factCheck: fakeFactCheck,
+      shareListener: (cb) async => shareCallback = cb,
+    ));
     await tester.pumpAndSettle();
   }
 
@@ -191,5 +217,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('verdict')), findsOneWidget);
     expect(find.text('Looks like REAL news'), findsOneWidget);
+  });
+
+  testWidgets('intro is shown the first time, then never again', (tester) async {
+    await settings.setIntroSeen(false);
+    await pumpApp(tester);
+    expect(find.text('Check news in seconds'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('intro_next')));
+    await tester.pumpAndSettle();
+    expect(find.text('See why'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('intro_next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Get started'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('intro_next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analyze')), findsOneWidget);
+    expect(settings.introSeen, isTrue);
+    final reloaded = SettingsStore();
+    await reloaded.load();
+    expect(reloaded.introSeen, isTrue);
+  });
+
+  testWidgets('intro can be skipped', (tester) async {
+    await settings.setIntroSeen(false);
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('intro_skip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analyze')), findsOneWidget);
+  });
+
+  testWidgets('fact-check search shows ratings for the headline', (tester) async {
+    factChecks = [
+      const FactCheck(claim: 'Leaked video shows elites hiding the truth', claimant: '', rating: 'False',
+          publisher: 'AFP Fact Check', url: 'https://factcheck.afp.com/x', title: '', date: '2024-01-02'),
+    ];
+    await pumpApp(tester);
+    await tester.tap(find.text('Clickbait style'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'analyze');
+    expect(find.text('Published fact-checks'), findsOneWidget);
+    await tapKey(tester, 'factcheck_search');
+    expect(lastQuery, 'BREAKING: Leaked video EXPOSES what the elites are hiding from you');
+    expect(find.text('False'), findsOneWidget);
+    expect(find.text('AFP Fact Check \u00b7 2024-01-02'), findsOneWidget);
+  });
+
+  testWidgets('no fact-checks found says so honestly', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Wire-service style'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'analyze');
+    await tapKey(tester, 'factcheck_search');
+    expect(find.textContaining('No published fact-checks found'), findsOneWidget);
+  });
+
+  testWidgets('missing API key leads to the key dialog, which saves the key', (tester) async {
+    factCheckError = const FactCheckException('Add a free Google API key.', needsKey: true);
+    await pumpApp(tester);
+    await tester.tap(find.text('Wire-service style'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'analyze');
+    await tapKey(tester, 'factcheck_search');
+    expect(find.text('Add a free Google API key.'), findsOneWidget);
+    await tapKey(tester, 'factcheck_settings');
+    await tester.enterText(find.byKey(const Key('factcheck_key')), '  MY-KEY  ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(settings.factCheckKey, 'MY-KEY');
+  });
+
+  testWidgets('text shared from another app is analyzed straight away', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(shareCallback, isNotNull);
+    shareCallback!('SHOCKING: You won\'t believe this!\nShare this before they delete it! Wake up, people, '
+        'the mainstream media is hiding the truth from you!');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('verdict')), findsOneWidget);
+    expect(find.text('Looks like FAKE news'), findsOneWidget);
+  });
+
+  testWidgets('a shared link is read and analyzed', (tester) async {
+    await pumpApp(tester);
+    shareCallback!('Read this https://example.com/port-strike');
+    await tester.pumpAndSettle();
+    expect(find.text('Looks like REAL news'), findsOneWidget);
+    expect(history.entries.first.url, 'https://example.com/port-strike');
+  });
+
+  testWidgets('About has fact-check and intro settings', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('settings_intro')), 200,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text('Not set'), findsOneWidget);
+    await tapKey(tester, 'settings_intro');
+    expect(find.text('Check news in seconds'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('intro_skip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings_intro')), findsOneWidget);
   });
 }

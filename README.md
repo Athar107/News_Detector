@@ -20,6 +20,10 @@ App features (web and mobile):
   how the verdict would change without them. (Web and mobile.)
 - **Check many at once:** upload a CSV or paste headlines, then filter the results and download them
   as a spreadsheet. (Web app; the mobile app checks a pasted list of headlines.)
+- **Published fact-checks:** searches what professional fact-checkers published about the headline
+  (Google Fact Check Tools API, free key; set `FACTCHECK_API_KEY` or paste the key in the app). Only
+  the headline is sent, and only on request. (Web and mobile.)
+- **Share from other apps** into the mobile app (Android), and **intro screens** on first launch.
 - **Writing checks:** six rule-based checks shown next to the verdict: sensational phrases, ALL-CAPS
   words, exclamation marks, named sources, addressing the reader, and length.
 - **Check a link:** the app downloads the page and extracts the headline and article text.
@@ -87,6 +91,7 @@ not from whether a story is true. `python -m src.experiments` measures this:
 │   ├── evaluate.py             metrics, plots, re-check saved results
 │   ├── predict.py              classify new text with the best model, explain the words (also a CLI)
 │   ├── analysis.py             writing checks, word highlights, reading a link, reports
+│   ├── factcheck.py            published fact-check search (Google Fact Check Tools API)
 │   ├── calibrate.py            turn the SVM score into a calibrated probability (fit on validation)
 │   ├── export_mobile.py        export the best model to mobile/assets/model.json
 │   ├── eda.py                  exploratory figures
