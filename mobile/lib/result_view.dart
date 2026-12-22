@@ -4,6 +4,8 @@ import 'package:share_plus/share_plus.dart';
 
 import 'analysis.dart';
 import 'classifier.dart';
+import 'factcheck.dart';
+import 'factcheck_view.dart';
 
 const brandIndigo = Color(0xFF4F46E5);
 
@@ -122,6 +124,10 @@ class AnalysisView extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (judged) VerdictCard(prediction: p) else const NoVerdictCard(),
       ReliabilityCard(reliability: analysis.reliability),
+      FactCheckCard(
+        key: ValueKey('fc\u0000${analysis.title}\u0000${analysis.body}'),
+        query: factCheckQuery(analysis.title, analysis.body),
+      ),
       if (judged) ...[
         SignalsCard(signals: analysis.signals),
         HighlightsCard(pieces: analysis.highlights),

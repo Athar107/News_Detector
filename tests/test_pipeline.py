@@ -329,3 +329,59 @@ def test_predict_many_matches_single_predictions(toy_model):
     assert rows[2]["label_name"] is None and rows[2]["reliability"] == "Not English"
     for i in (0, 3):
         assert rows[i]["label_name"] == predict_news(titles[i], texts[i], toy_model)["label_name"]
+
+
+# ------------------------------------------------------------------ fact-check search (src/factcheck.py)
+FC_SAMPLE = {"claims": [
+    {"text": "A miracle remedy cures diabetes overnight", "claimDate": "2024-03-01T00:00:00Z",
+     "claimReview": [
+         {"publisher": {"name": "AFP Fact Check"}, "url": "https://factcheck.afp.com/x",
+          "reviewDate": "2024-03-05T10:00:00Z", "textualRating": "False"},
+         {"publisher": {"site": "example.org"}, "url": "", "textualRating": "False"}]},
+    {"text": "Senate passed the budget",
+     "claimReview": [{"publisher": {"site": "politifact.com"}, "url": "https://politifact.com/x",
+                      "textualRating": "Mostly True"}]},
+]}
+
+
+def test_rating_tone_and_query():
+    from src.factcheck import fact_check_query, rating_tone
+    assert [rating_tone(r) for r in ["False", "Pants on Fire!", "Mostly false", "Half True", "Missing context",
+                                     "Mostly True", "True", "Explainer"]] == \
+        ["false", "false", "false", "mixed", "mixed", "mixed", "true", "unknown"]
+    assert fact_check_query("  Senate passes   budget ", "Body.") == "Senate passes budget"
+    assert fact_check_query("", "First sentence here. Second one.") == "First sentence here."
+    assert fact_check_query("Look https://x.com/a now", "") == "Look now"
+    assert len(fact_check_query("word " * 60, "")) <= 150
+
+
+def test_parse_and_search_fact_checks():
+    from src.factcheck import FactCheckError, parse_fact_checks, search_fact_checks
+    rows = parse_fact_checks(FC_SAMPLE)
+    assert [(r["rating"], r["publisher"], r["date"], r["tone"]) for r in rows] == [
+        ("False", "AFP Fact Check", "2024-03-05", "false"), ("Mostly True", "politifact.com", "", "mixed")]
+
+    class Resp:
+        def __init__(self, code, data=None, text=""):
+            self.status_code, self._data, self.text = code, data, text
+
+        def json(self):
+            return self._data
+
+    class Session:
+        def __init__(self, resp):
+            self.resp, self.params = resp, None
+
+        def get(self, url, params, timeout):
+            self.params = params
+            return self.resp
+
+    s = Session(Resp(200, FC_SAMPLE))
+    assert len(search_fact_checks("miracle cure", "KEY", session=s)) == 2
+    assert s.params["query"] == "miracle cure" and s.params["key"] == "KEY"
+    for resp, needs_key in [(Resp(400, text='"API_KEY_INVALID"'), True), (Resp(403), True), (Resp(500), False)]:
+        with pytest.raises(FactCheckError) as e:
+            search_fact_checks("q", "K", session=Session(resp))
+        assert e.value.needs_key is needs_key
+    with pytest.raises(FactCheckError):
+        search_fact_checks("q", "")

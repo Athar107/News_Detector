@@ -6,6 +6,7 @@ import 'analysis.dart';
 import 'classifier.dart';
 import 'history.dart';
 import 'result_view.dart';
+import 'share.dart';
 
 const examples = <String, (String, String)>{
   'Wire-service style': (
@@ -38,10 +39,10 @@ class CheckPage extends StatefulWidget {
   final ArticleFetcher fetcher;
 
   @override
-  State<CheckPage> createState() => _CheckPageState();
+  State<CheckPage> createState() => CheckPageState();
 }
 
-class _CheckPageState extends State<CheckPage> {
+class CheckPageState extends State<CheckPage> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _url = TextEditingController();
@@ -142,6 +143,22 @@ class _CheckPageState extends State<CheckPage> {
     _body.clear();
     setState(() => _mode = InputMode.text);
     _analyzeText();
+  }
+
+  /// Text or a link shared from another app: fill the form and analyze it.
+  void handleShared(String raw) {
+    final input = parseShared(raw);
+    if (input == null) return;
+    if (input.isLink) {
+      _url.text = input.url;
+      setState(() => _mode = InputMode.link);
+      _analyzeLink();
+    } else {
+      _title.text = input.title;
+      _body.text = input.body;
+      setState(() => _mode = InputMode.text);
+      _analyzeText();
+    }
   }
 
   Future<void> _paste(TextEditingController c) async {

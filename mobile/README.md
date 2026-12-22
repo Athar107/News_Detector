@@ -15,6 +15,12 @@ phone** and never uploaded.
   verdict without them.
 - **Many** mode: paste a list of headlines, see FAKE-like / REAL-like / caution counts, and tap any one
   to open its full analysis.
+- **Share from other apps (Android):** in WhatsApp, a browser or any app, tap **Share** and choose
+  *Fake News Detector*. A shared link is read and checked; shared text is analyzed straight away.
+- **Published fact-checks:** searches what professional fact-checkers published about the headline,
+  using Google's free Fact Check Tools API (see *Fact-check API key* below). Only the headline is sent,
+  and only when you tap **Search fact-checks**.
+- **Intro screens** the first time the app opens (also under About → Settings).
 - **History** tab: every check is saved on the phone. Tap one to see it again, swipe to delete, or clear all.
 - **About** tab: how it works, privacy and limitations.
 - Light and dark mode follow the phone's setting, and the app has its own icon (`assets/icon/`).
@@ -93,3 +99,18 @@ rebuild the app.
   inside `mobile/`, then change `android:label` in `android/app/src/main/AndroidManifest.xml`
   back to `Fake News Detector`.
 - **iOS** builds need a Mac with Xcode: run `flutter run` with an iPhone simulator open.
+
+
+## Fact-check API key
+
+Fact-check search needs a free Google API key:
+
+1. Open <https://console.cloud.google.com/apis/library/factchecktools.googleapis.com> and sign in.
+2. Create a project if asked, then click **Enable** for the *Fact Check Tools API*.
+3. Go to **APIs & Services → Credentials → Create credentials → API key** and copy the key.
+4. In the app, open **About → Settings → Fact-check API key** and paste it. It is stored only on the phone.
+
+To build the key into the app instead (for example for a demo phone), run or build with
+`--dart-define=FACTCHECK_API_KEY=your-key`. Do not commit the key.
+
+Sharing into the app works on Android. On iOS it would need a Share Extension, which is not included.

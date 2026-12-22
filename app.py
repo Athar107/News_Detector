@@ -21,6 +21,9 @@ from src.analysis import (  # noqa: E402
     sentence_effects, split_sentences, word_highlights, writing_signals,
 )
 from src.calibrate import load_calibration  # noqa: E402
+from src.factcheck import (  # noqa: E402
+    KEY_HELP_URL, FactCheckError, default_key, fact_check_query, search_fact_checks,
+)
 from src.predict import explain, load_model, predict_news  # noqa: E402
 
 st.set_page_config(page_title="Fake News Detector", page_icon="📰", layout="wide",
@@ -112,6 +115,13 @@ CSS = """
 .pill.na {background: #e2e8f0; color: #475569;}
 .whatif {border-radius: 12px; padding: 12px 16px; margin-top: 8px; font-size: .95rem; border: 1px solid #e2e8f0;}
 .whatif.fake {background: #fef2f2;} .whatif.real {background: #f0fdf4;}
+.fc {border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-top: 8px;}
+.fc a {color: #0f172a; font-weight: 600; text-decoration: none;} .fc a:hover {text-decoration: underline;}
+.fc .meta {color: #64748b; font-size: .8rem; margin-top: 2px;}
+.rt {display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-bottom: 4px;}
+.rt.false {background: #fee2e2; color: #991b1b;} .rt.true {background: #dcfce7; color: #166534;}
+.rt.mixed {background: #fef3c7; color: #b45309;} .rt.unknown {background: #e2e8f0; color: #475569;}
+.q {background: #f1f5f9; border-radius: 8px; padding: 6px 10px; font-style: italic; font-size: .86rem; color: #334155;}
 .hint {color: #64748b; font-size: .86rem; margin: -4px 0 8px 0;}
 @media (max-width: 760px) {.topbar {flex-direction: column; align-items: flex-start;} .badges {justify-content: flex-start;}}
 </style>
@@ -193,6 +203,19 @@ def verdict_word(check) -> str:
     return "N/A" if check["reliability"]["level"] == "unsupported" else check["result"]["label_name"]
 
 
+def factcheck_html(results) -> str:
+    if not results:
+        return ('<div class="hint" style="margin-top:8px">No published fact-checks found for this headline. '
+                'That does not mean it is true or false; many stories are never fact-checked.</div>')
+    rows = []
+    for f in results[:6]:
+        meta = " · ".join(x for x in (f["publisher"], f["date"]) if x)
+        rating = f'<span class="rt {f["tone"]}">{esc(f["rating"])}</span><br>' if f["rating"] else ""
+        rows.append(f'<div class="fc">{rating}<a href="{esc(f["url"])}" target="_blank" rel="noopener">'
+                    f'{esc(f["claim"] or f["title"])}</a><div class="meta">{esc(meta)}</div></div>')
+    return "".join(rows)
+
+
 def signals_html(signals) -> str:
     rows = "".join(
         f'<div class="sig {s["status"]}"><span class="ic">{"!" if s["status"] == "warn" else "✓"}</span>'
@@ -223,7 +246,7 @@ if model is None:
     st.stop()
 
 for k, v in {"title": "", "body": "", "url": "", "history": [], "current": None, "error": None,
-             "fill": None}.items():
+             "fill": None, "fc_key": ""}.items():
     st.session_state.setdefault(k, v)
 # Text boxes can only be filled before they are drawn, so fills are queued and applied here.
 if st.session_state.fill is not None:
@@ -344,6 +367,34 @@ with right:
     if check:
         st.markdown(verdict_html(check), unsafe_allow_html=True)
         st.markdown(reliability_html(check["reliability"]), unsafe_allow_html=True)
+        query = fact_check_query(check["title"], check["body"])
+        if query:
+            with st.container(border=True):
+                st.markdown("**🔎 Published fact-checks**")
+                st.markdown('<p class="hint">See what professional fact-checkers found about this headline. '
+                            'Only the search text below is sent to Google.</p>'
+                            f'<div class="q">“{esc(query)}”</div>', unsafe_allow_html=True)
+                if "factchecks" in check:
+                    st.markdown(factcheck_html(check["factchecks"]), unsafe_allow_html=True)
+                else:
+                    if st.button("Search fact-checks", key=f"fc_{check['id']}", use_container_width=True):
+                        try:
+                            with st.spinner("Searching…"):
+                                check["factchecks"] = search_fact_checks(
+                                    query, st.session_state.fc_key or default_key())
+                            check.pop("fc_error", None)
+                        except FactCheckError as e:
+                            check["fc_error"] = (str(e), e.needs_key)
+                        st.rerun()
+                    if check.get("fc_error"):
+                        st.warning(check["fc_error"][0])
+                if check.get("fc_error", ("", False))[1] or not (st.session_state.fc_key or default_key()):
+                    with st.expander("Fact-check settings"):
+                        st.caption("Searching uses Google's free Fact Check Tools API. Create an API key in "
+                                   f"[Google Cloud Console]({KEY_HELP_URL}), enable the Fact Check Tools API "
+                                   "for it, and paste it here. It is kept only for this session; to keep it, "
+                                   "set the FACTCHECK_API_KEY environment variable.")
+                        st.text_input("Google API key", key="fc_key", type="password")
         if check["reliability"]["level"] != "unsupported":
             st.markdown(signals_html(check["signals"]), unsafe_allow_html=True)
         st.download_button(
@@ -509,12 +560,17 @@ no verdict, and short texts, unfamiliar topics, unsure results and opinion-style
 **Sentence breakdown.** Shows how much each sentence pushes the result, and lets you untick
 sentences to see how the verdict would change without them.
 
+**Published fact-checks.** Searches what professional fact-checkers published about the headline,
+using Google's Fact Check Tools API (needs a free API key). Only the headline is sent, and only when
+you click Search.
+
 **Writing checks** are simple rules: sensational phrases, ALL-CAPS words, exclamation marks, named
 sources, speaking directly to the reader, and length. They are shown alongside the verdict to help
 you read the article critically.
 
 **Privacy.** Analysis runs on this computer. Text is not stored or sent anywhere; when you check a
-link, only that page is downloaded.
+link, only that page is downloaded. Fact-check search sends only the headline to Google, and only
+when you click Search.
 
 **Limitations.** The model learned from US politics and world news from 2015–2017. It judges
 writing style, not facts, so it can be wrong, especially on other topics, recent events, satire,
