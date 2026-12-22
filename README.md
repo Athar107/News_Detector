@@ -13,6 +13,13 @@ App features (web and mobile):
 
 - **Verdict with calibrated confidence**, shown on a REAL-to-FAKE meter.
 - **Explanations:** the words pointing to FAKE and REAL, and the article with those words highlighted.
+- **Reliability check:** each result says how far to trust it. Text that is not English (for example
+  Roman Urdu) gets no verdict. Short texts, unfamiliar topics, unsure results and opinion-style posts
+  are marked *use with caution*. (Web app.)
+- **Sentence breakdown, what-if:** how much each sentence pushes the result; untick sentences to see
+  how the verdict would change without them. (Web app.)
+- **Check many at once:** upload a CSV or paste headlines, then filter the results and download them
+  as a spreadsheet. (Web app.)
 - **Writing checks:** six rule-based checks shown next to the verdict: sensational phrases, ALL-CAPS
   words, exclamation marks, named sources, addressing the reader, and length.
 - **Check a link:** the app downloads the page and extracts the headline and article text.
@@ -140,7 +147,8 @@ streamlit run app.py
 ```
 
 Paste a headline and article (or try an example) and click **Analyze article**, or open the
-**Check a link** tab and paste a news URL. The result shows the verdict, confidence, highlighted
+**Check a link** tab and paste a news URL. The **Check many at once** tab checks a CSV file or a list of
+headlines. The result shows the verdict, confidence, highlighted
 article, writing checks, a report download, and your recent checks.
 
 For the mobile app, see [`mobile/README.md`](mobile/README.md).
@@ -242,6 +250,11 @@ empty input, the two examples and headline-only input.
 - False positives can label legitimate reporting as FAKE-like. Do not use predictions to censor,
   punish or accuse anyone.
 - Model confidence is not the probability that a claim is true.
+- A quick check on 10 hand-written articles outside the dataset: 7 were right. The model got
+  professional news on sports, tech, health, science and politics right (REAL), and clickbait
+  hoaxes right (FAKE). It was wrong on three: a false claim written in a professional style (called
+  REAL), a true but emotional opinion post (called FAKE), and Roman Urdu text. The app's reliability
+  check now flags the last two kinds of input.
 
 ## Future work
 
